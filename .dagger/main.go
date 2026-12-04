@@ -52,7 +52,7 @@ func (m *Therefore) Version(
 // frontendContainer returns a container with frontend dependencies installed and cached.
 func (m *Therefore) frontendContainer(source *dagger.Directory) *dagger.Container {
 	return dag.Container().
-		From("ghcr.io/jwhumphries/frontend:latest@sha256:c40bd20a15ecf7e4e847efff7066d8139ae9ef027116711f4049ff81f9471da7").
+		From("ghcr.io/jwhumphries/frontend:latest@sha256:a07b0e0a852397a971e7a35c07d40c539d36373f679f1bfdfc255b7d0f057175").
 		WithEnvVariable("BUN_INSTALL_CACHE_DIR", "/bun-cache").
 		WithMountedCache("/bun-cache", dag.CacheVolume("therefore-bun-cache")).
 		WithDirectory("/app", source).
