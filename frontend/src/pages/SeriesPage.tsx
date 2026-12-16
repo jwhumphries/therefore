@@ -1,10 +1,11 @@
-import {useState, useCallback, useEffect} from 'react';
+import {useState, useCallback, useEffect, useRef} from 'react';
 import {useLocation} from 'react-router';
 import {Button, Skeleton} from '@heroui/react';
 import {useSeries} from '../api/posts';
 import {SeriesAccordion} from '../components/SeriesAccordion';
 import type {NavigationState} from '../hooks/useViewTransition';
 import {usePageMeta} from '../hooks/usePageMeta';
+import {useTimeouts} from '../hooks/useTimeouts';
 
 const SERIES_PER_PAGE = 15;
 
@@ -153,30 +154,28 @@ export function SeriesPage() {
   const [animationType, setAnimationType] =
     useState<AnimationType>('page-forward');
   const [openSeries, setOpenSeries] = useState<string | null>(null);
+  const later = useTimeouts();
 
   const totalPages = data ? Math.ceil(data.length / SERIES_PER_PAGE) : 0;
 
-  // Handle navigation state to auto-open a series
+  // Open the series named in navigation state, once per navigation, so
+  // paging away from it afterwards sticks.
+  const handledNavKeyRef = useRef<string | null>(null);
   useEffect(() => {
-    if (!navState?.openSeries || !data) return undefined;
-    const targetSeries = navState.openSeries;
-    // Find which page this series is on
+    const targetSeries = navState?.openSeries;
+    if (!targetSeries || !data) return undefined;
+    if (handledNavKeyRef.current === location.key) return undefined;
     const seriesIndex = data.findIndex(s => s.series === targetSeries);
-    let timeout: ReturnType<typeof setTimeout> | undefined;
-    if (seriesIndex !== -1) {
-      const targetPage = Math.floor(seriesIndex / SERIES_PER_PAGE) + 1;
-      // Use setTimeout to defer state updates (avoids lint rule)
-      timeout = setTimeout(() => {
-        if (targetPage !== currentPage) {
-          setCurrentPage(targetPage);
-        }
-        setOpenSeries(targetSeries);
-      }, 0);
-    }
-    // Clear the navigation state to prevent re-triggering
-    window.history.replaceState({}, document.title);
+    if (seriesIndex === -1) return undefined;
+    const targetPage = Math.floor(seriesIndex / SERIES_PER_PAGE) + 1;
+    // Deferred so the effect does not set state synchronously
+    const timeout = setTimeout(() => {
+      handledNavKeyRef.current = location.key;
+      setCurrentPage(targetPage);
+      setOpenSeries(targetSeries);
+    }, 0);
     return () => clearTimeout(timeout);
-  }, [navState?.openSeries, data, currentPage]);
+  }, [navState?.openSeries, data, location.key]);
 
   // Get current page of series
   const startIndex = (currentPage - 1) * SERIES_PER_PAGE;
@@ -190,17 +189,17 @@ export function SeriesPage() {
       setAnimationState('exiting');
 
       // After exit animation, apply state change and start enter
-      setTimeout(() => {
+      later(() => {
         onStateChange();
         setAnimationState('entering');
 
         // After enter animation, return to idle
-        setTimeout(() => {
+        later(() => {
           setAnimationState('idle');
         }, ANIMATION_TIMING.pageEnter);
       }, ANIMATION_TIMING.pageExit);
     },
-    [],
+    [later],
   );
 
   const handlePageChange = useCallback(
