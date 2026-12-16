@@ -109,16 +109,19 @@ func (h *APIHandler) ListPosts(c *echo.Context) error {
 		return echo.NewHTTPError(http.StatusInternalServerError, "failed to list posts").Wrap(err)
 	}
 
+	return c.JSON(http.StatusOK, NewListPostsResponse(posts, total))
+}
+
+// NewListPostsResponse builds the body of GET /api/posts.
+func NewListPostsResponse(posts []*content.Post, total int) ListPostsResponse {
 	resp := ListPostsResponse{
 		Posts: make([]PostResponse, 0, len(posts)),
 		Total: total,
 	}
-
 	for _, post := range posts {
 		resp.Posts = append(resp.Posts, postToResponse(post, true))
 	}
-
-	return c.JSON(http.StatusOK, resp)
+	return resp
 }
 
 // GetPost returns a single post as JSON.
@@ -132,15 +135,19 @@ func (h *APIHandler) GetPost(c *echo.Context) error {
 		return echo.NewHTTPError(http.StatusInternalServerError, "failed to get post").Wrap(err)
 	}
 
-	resp := postToResponse(post, false)
-	// Wrap the rendered markdown with the Article template
 	html, err := views.RenderToString(c.Request().Context(), views.Article(post, post.HTMLContent))
 	if err != nil {
 		return echo.NewHTTPError(http.StatusInternalServerError, "failed to render post").Wrap(err)
 	}
-	resp.HTMLContent = html
+	return c.JSON(http.StatusOK, NewPostResponse(post, html))
+}
 
-	return c.JSON(http.StatusOK, resp)
+// NewPostResponse builds the body of GET /api/posts/:slug from the post and
+// its markdown rendered inside the Article template.
+func NewPostResponse(post *content.Post, articleHTML string) PostResponse {
+	resp := postToResponse(post, false)
+	resp.HTMLContent = articleHTML
+	return resp
 }
 
 // ListTags returns a JSON list of tags with counts.
@@ -150,6 +157,11 @@ func (h *APIHandler) ListTags(c *echo.Context) error {
 		return echo.NewHTTPError(http.StatusInternalServerError, "failed to get tags").Wrap(err)
 	}
 
+	return c.JSON(http.StatusOK, NewTagsResponse(tags))
+}
+
+// NewTagsResponse builds the body of GET /api/tags.
+func NewTagsResponse(tags []content.TagCount) []TagResponse {
 	resp := make([]TagResponse, 0, len(tags))
 	for _, tag := range tags {
 		resp = append(resp, TagResponse{
@@ -157,8 +169,7 @@ func (h *APIHandler) ListTags(c *echo.Context) error {
 			Count: tag.Count,
 		})
 	}
-
-	return c.JSON(http.StatusOK, resp)
+	return resp
 }
 
 // ListSeries returns a JSON list of series with counts.
@@ -168,6 +179,11 @@ func (h *APIHandler) ListSeries(c *echo.Context) error {
 		return echo.NewHTTPError(http.StatusInternalServerError, "failed to get series").Wrap(err)
 	}
 
+	return c.JSON(http.StatusOK, NewSeriesResponse(series))
+}
+
+// NewSeriesResponse builds the body of GET /api/series.
+func NewSeriesResponse(series []content.SeriesCount) []SeriesResponse {
 	resp := make([]SeriesResponse, 0, len(series))
 	for _, s := range series {
 		resp = append(resp, SeriesResponse{
@@ -177,8 +193,7 @@ func (h *APIHandler) ListSeries(c *echo.Context) error {
 			HasRecentPosts: s.HasRecentPosts,
 		})
 	}
-
-	return c.JSON(http.StatusOK, resp)
+	return resp
 }
 
 // GetPostAsset serves a static asset from a post's bundle directory.

@@ -11,6 +11,7 @@ import (
 	"strings"
 
 	"therefore/internal/content"
+	"therefore/internal/handlers"
 	"therefore/internal/views"
 
 	"github.com/spf13/afero"
@@ -22,6 +23,16 @@ var (
 	jsRegex         = regexp.MustCompile(`<script[^>]+type=["']module["'][^>]+src=["']([^"']+)["']`)
 	jsRegexReverse  = regexp.MustCompile(`<script[^>]+src=["']([^"']+\.js)["'][^>]+type=["']module["']`)
 )
+
+// pageData is written into each page as JSON and seeded into the SPA's query
+// cache by frontend/src/ssgData.ts. Its values are the API's own responses.
+type pageData struct {
+	Posts  *handlers.ListPostsResponse `json:"posts,omitempty"`
+	Tag    string                      `json:"tag,omitempty"`
+	Post   *handlers.PostResponse      `json:"post,omitempty"`
+	Tags   []handlers.TagResponse      `json:"tags,omitempty"`
+	Series []handlers.SeriesResponse   `json:"series,omitempty"`
+}
 
 // Generator produces static HTML files for SEO.
 type Generator struct {
@@ -152,10 +163,15 @@ func (g *Generator) generateSplashPage(ctx context.Context) error {
 }
 
 func (g *Generator) generateHomePage(ctx context.Context) error {
-	posts, _, err := g.store.ListPosts(ctx, content.ListOptions{Limit: 10})
+	posts, total, err := g.store.ListPosts(ctx, content.ListOptions{Limit: 10})
 	if err != nil {
 		return fmt.Errorf("listing posts: %w", err)
 	}
+	series, err := g.store.GetSeries(ctx)
+	if err != nil {
+		return fmt.Errorf("listing series: %w", err)
+	}
+	postsResp := handlers.NewListPostsResponse(posts, total)
 
 	pageData := views.SSGPageData{
 		Title:       "Latest Posts — Therefore",
@@ -163,9 +179,9 @@ func (g *Generator) generateHomePage(ctx context.Context) error {
 		URL:         g.baseURL + "/posts",
 		OGType:      "website",
 		PageContent: views.SSGLayout(views.SSGHomePage(posts)), //nolint:contextcheck // templ gets ctx at Render; the generated closure reads it from its input
-		SSGData: map[string]any{
-			"posts": postsToJSON(posts),
-			"total": len(posts),
+		SSGData: pageData{
+			Posts:  &postsResp,
+			Series: handlers.NewSeriesResponse(series),
 		},
 		CSSLinks: g.cssLinks,
 		JSEntry:  g.jsEntry,
@@ -196,6 +212,7 @@ func (g *Generator) generatePostPage(ctx context.Context, post *content.Post) er
 	if err != nil {
 		return fmt.Errorf("rendering article: %w", err)
 	}
+	postResp := handlers.NewPostResponse(post, articleHTML)
 
 	pageData := views.SSGPageData{
 		Title:       post.Meta.Title + " — Therefore",
@@ -204,12 +221,10 @@ func (g *Generator) generatePostPage(ctx context.Context, post *content.Post) er
 		OGType:      "article",
 		PublishedAt: post.Meta.PublishDate.Format("2006-01-02T15:04:05Z07:00"),
 		PageContent: views.SSGLayout(views.SSGPostPage(post, articleHTML)), //nolint:contextcheck // templ gets ctx at Render; the generated closure reads it from its input
-		SSGData: map[string]any{
-			"post": postToJSON(post),
-		},
-		CSSLinks: g.cssLinks,
-		JSEntry:  g.jsEntry,
-		BaseURL:  g.baseURL,
+		SSGData:     pageData{Post: &postResp},
+		CSSLinks:    g.cssLinks,
+		JSEntry:     g.jsEntry,
+		BaseURL:     g.baseURL,
 	}
 
 	return g.writePage(ctx, fmt.Sprintf("posts/%s.html", post.Meta.Slug), pageData)
@@ -228,6 +243,7 @@ func (g *Generator) generateTagsPages(ctx context.Context) error {
 		URL:         g.baseURL + "/tags",
 		OGType:      "website",
 		PageContent: views.SSGLayout(views.SSGTagsPage(tags)), //nolint:contextcheck // templ gets ctx at Render; the generated closure reads it from its input
+		SSGData:     pageData{Tags: handlers.NewTagsResponse(tags)},
 		CSSLinks:    g.cssLinks,
 		JSEntry:     g.jsEntry,
 		BaseURL:     g.baseURL,
@@ -249,10 +265,16 @@ func (g *Generator) generateTagsPages(ctx context.Context) error {
 }
 
 func (g *Generator) generateTagPage(ctx context.Context, tag string) error {
-	posts, total, err := g.store.ListPosts(ctx, content.ListOptions{Tag: tag, Limit: 6})
+	posts, total, err := g.store.ListPosts(ctx, content.ListOptions{
+		Tag:       tag,
+		Limit:     6,
+		SortBy:    content.SortByDate,
+		SortOrder: content.SortDesc,
+	})
 	if err != nil {
 		return fmt.Errorf("listing posts for tag: %w", err)
 	}
+	postsResp := handlers.NewListPostsResponse(posts, total)
 
 	pageData := views.SSGPageData{
 		Title:       fmt.Sprintf("Posts tagged \"%s\" — Therefore", tag),
@@ -260,14 +282,10 @@ func (g *Generator) generateTagPage(ctx context.Context, tag string) error {
 		URL:         g.baseURL + "/tags/" + tag,
 		OGType:      "website",
 		PageContent: views.SSGLayout(views.SSGTagPage(tag, posts, total)), //nolint:contextcheck // templ gets ctx at Render; the generated closure reads it from its input
-		SSGData: map[string]any{
-			"posts": postsToJSON(posts),
-			"total": total,
-			"tag":   tag,
-		},
-		CSSLinks: g.cssLinks,
-		JSEntry:  g.jsEntry,
-		BaseURL:  g.baseURL,
+		SSGData:     pageData{Posts: &postsResp, Tag: tag},
+		CSSLinks:    g.cssLinks,
+		JSEntry:     g.jsEntry,
+		BaseURL:     g.baseURL,
 	}
 
 	return g.writePage(ctx, fmt.Sprintf("tags/%s.html", tag), pageData)
@@ -285,6 +303,7 @@ func (g *Generator) generateSeriesPage(ctx context.Context) error {
 		URL:         g.baseURL + "/series",
 		OGType:      "website",
 		PageContent: views.SSGLayout(views.SSGSeriesPage(series)), //nolint:contextcheck // templ gets ctx at Render; the generated closure reads it from its input
+		SSGData:     pageData{Series: handlers.NewSeriesResponse(series)},
 		CSSLinks:    g.cssLinks,
 		JSEntry:     g.jsEntry,
 		BaseURL:     g.baseURL,
@@ -335,49 +354,4 @@ func (g *Generator) writePage(ctx context.Context, relPath string, data views.SS
 
 	g.logger.Debug("generated page", "path", relPath)
 	return nil
-}
-
-// Helper functions
-
-// postToJSON converts a Post to a JSON-serializable map matching the API response.
-func postToJSON(p *content.Post) map[string]any {
-	m := map[string]any{
-		"slug":        p.Meta.Slug,
-		"title":       p.Meta.Title,
-		"summary":     p.Meta.Summary,
-		"publishDate": p.Meta.PublishDate.Format("2006-01-02T15:04:05Z07:00"),
-		"tags":        p.Meta.Tags,
-		"readingTime": p.Meta.WordCount / 200,
-		"htmlContent": p.HTMLContent,
-	}
-	if p.Meta.Series != "" {
-		m["series"] = p.Meta.Series
-	}
-	if p.Meta.Author.Name != "" {
-		m["author"] = map[string]string{
-			"name":   p.Meta.Author.Name,
-			"avatar": p.Meta.Author.Avatar,
-			"bio":    p.Meta.Author.Bio,
-		}
-	}
-	return m
-}
-
-func postsToJSON(posts []*content.Post) []map[string]any {
-	result := make([]map[string]any, len(posts))
-	for i, p := range posts {
-		// List items don't include htmlContent
-		result[i] = map[string]any{
-			"slug":        p.Meta.Slug,
-			"title":       p.Meta.Title,
-			"summary":     p.Meta.Summary,
-			"publishDate": p.Meta.PublishDate.Format("2006-01-02T15:04:05Z07:00"),
-			"tags":        p.Meta.Tags,
-			"readingTime": p.Meta.WordCount / 200,
-		}
-		if p.Meta.Series != "" {
-			result[i]["series"] = p.Meta.Series
-		}
-	}
-	return result
 }
