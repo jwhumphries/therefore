@@ -9,6 +9,7 @@ export default defineConfig({
   plugins: [react(), tailwindcss()],
   build: {
     outDir: '../internal/static/dist',
+    // public/.gitkeep is copied back after the empty, keeping the embed dir tracked.
     emptyOutDir: true,
     rolldownOptions: {
       output: {

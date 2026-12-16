@@ -29,7 +29,7 @@ func runServer(ctx context.Context, logger *slog.Logger, cfg config.Config) erro
 	if err != nil {
 		return err
 	}
-	dist, err := fs.Sub(static.DistFS, "dist")
+	dist, err := static.Dist()
 	if err != nil {
 		return fmt.Errorf("loading static assets: %w", err)
 	}

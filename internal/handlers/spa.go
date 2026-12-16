@@ -1,6 +1,7 @@
 package handlers
 
 import (
+	"errors"
 	"io"
 	"io/fs"
 	"net/http"
@@ -20,9 +21,13 @@ type SPAHandler struct {
 
 // NewSPAHandler creates a new SPAHandler from the given filesystem.
 // The filesystem should contain the built SPA with index.html at the root.
+// Without one (dev, where Vite serves the app, or tests) the fallback is a 404.
 func NewSPAHandler(distFS fs.FS) (*SPAHandler, error) {
 	// Pre-read index.html for fallback responses
 	f, err := distFS.Open("index.html")
+	if errors.Is(err, fs.ErrNotExist) {
+		return &SPAHandler{distFS: distFS}, nil
+	}
 	if err != nil {
 		return nil, err
 	}
@@ -77,6 +82,9 @@ func (h *SPAHandler) Handler() echo.HandlerFunc {
 		}
 
 		// File doesn't exist, serve index.html for client-side routing
+		if h.indexHTML == nil {
+			return echo.ErrNotFound
+		}
 		c.Response().Header().Set("Content-Type", "text/html; charset=utf-8")
 		return c.Blob(http.StatusOK, "text/html; charset=utf-8", h.indexHTML)
 	}
