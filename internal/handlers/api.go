@@ -8,10 +8,10 @@ import (
 	"strconv"
 	"strings"
 
-	"therefore/internal/content"
-	"therefore/internal/views"
-
 	"github.com/labstack/echo/v5"
+
+	"github.com/jwhumphries/therefore/internal/content"
+	"github.com/jwhumphries/therefore/internal/views"
 )
 
 // APIHandler handles JSON API requests.

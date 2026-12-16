@@ -10,11 +10,11 @@ import (
 	"slices"
 	"strings"
 
-	"therefore/internal/content"
-	"therefore/internal/handlers"
-	"therefore/internal/views"
-
 	"github.com/spf13/afero"
+
+	"github.com/jwhumphries/therefore/internal/content"
+	"github.com/jwhumphries/therefore/internal/handlers"
+	"github.com/jwhumphries/therefore/internal/views"
 )
 
 var (

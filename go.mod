@@ -1,6 +1,6 @@
-module therefore
+module github.com/jwhumphries/therefore
 
-go 1.27.0
+go 1.27.5
 
 require (
 	github.com/a-h/templ v0.3.1118
@@ -26,6 +26,7 @@ require (
 	github.com/fsnotify/fsnotify v1.10.1 // indirect
 	github.com/go-viper/mapstructure/v2 v2.5.0 // indirect
 	github.com/inconshreveable/mousetrap v1.1.0 // indirect
+	github.com/jwhumphries/app-base/attest v0.3.0 // indirect
 	github.com/mattn/go-colorable v0.1.16 // indirect
 	github.com/mattn/go-isatty v0.0.24 // indirect
 	github.com/natefinch/atomic v1.0.1 // indirect
@@ -44,4 +45,9 @@ require (
 	gopkg.in/check.v1 v1.0.0-20190902080502-41f04d3bba15 // indirect
 )
 
-tool github.com/a-h/templ/cmd/templ
+ignore ./frontend/node_modules
+
+tool (
+	github.com/a-h/templ/cmd/templ
+	github.com/jwhumphries/app-base/attest
+)

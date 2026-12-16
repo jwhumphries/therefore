@@ -1,42 +1,16 @@
 name: ci
 
 on:
-  push:
-    branches: ["**"]
   pull_request:
-    branches: [main]
+
+permissions: {}
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
 
 jobs:
-  check:
-    name: Check
-    runs-on: ubuntu-latest
-    env:
-      DAGGER_NO_NAG: "1"
-    steps:
-      - name: Checkout
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-
-      - name: Run Check
-        uses: dagger/dagger-for-github@27b130bf0f79a7f6fbbbe0fbca6760dc9bb40a77 # v8.4.1
-        with:
-          version: "latest"
-          verb: call
-          module: .dagger
-          args: check --source=.
-
-  build:
-    name: Build
-    runs-on: ubuntu-latest
-    env:
-      DAGGER_NO_NAG: "1"
-    steps:
-      - name: Checkout
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-
-      - name: Run Build
-        uses: dagger/dagger-for-github@27b130bf0f79a7f6fbbbe0fbca6760dc9bb40a77 # v8.4.1
-        with:
-          version: "latest"
-          verb: call
-          module: .dagger
-          args: build --source=.
+  checks:
+    permissions:
+      contents: read
+    uses: jwhumphries/app-base/.github/workflows/checks.yml@72241757aa2994bc8ca963ffa0187f3c37b8f8d5 # v0.3.0

@@ -11,11 +11,11 @@ import (
 	"testing"
 	"testing/fstest"
 
-	"therefore/internal/config"
-	"therefore/internal/content"
-
 	"github.com/labstack/echo/v5"
 	"github.com/spf13/afero"
+
+	"github.com/jwhumphries/therefore/internal/config"
+	"github.com/jwhumphries/therefore/internal/content"
 )
 
 var testConfig = config.Config{Addr: ":0", LogLevel: "info", BaseURL: "https://example.com"}

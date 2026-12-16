@@ -5,7 +5,7 @@ import (
 	"context"
 	"strings"
 
-	"therefore/internal/renderer"
+	"github.com/jwhumphries/therefore/internal/renderer"
 )
 
 // ShortcodeRenderers returns a map of shortcode renderers for use with the markdown renderer.

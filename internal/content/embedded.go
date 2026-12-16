@@ -17,10 +17,10 @@ import (
 	"sync"
 	"time"
 
-	"therefore/internal/renderer"
-
 	"github.com/spf13/afero"
 	"gopkg.in/yaml.v3"
+
+	"github.com/jwhumphries/therefore/internal/renderer"
 )
 
 var (

@@ -5,11 +5,11 @@ import (
 	"fmt"
 	"log/slog"
 
-	"therefore/internal/config"
-	"therefore/internal/ssg"
-
 	"github.com/spf13/afero"
 	"github.com/spf13/cobra"
+
+	"github.com/jwhumphries/therefore/internal/config"
+	"github.com/jwhumphries/therefore/internal/ssg"
 )
 
 func newSSGCmd(fsys afero.Fs, configFile *string) *cobra.Command {

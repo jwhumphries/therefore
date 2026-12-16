@@ -8,15 +8,18 @@ import (
 	"log/slog"
 	"os"
 
-	embeddedcontent "therefore/content"
-	"therefore/internal/config"
-	"therefore/internal/content"
-	"therefore/internal/renderer"
-	"therefore/internal/views"
-	"therefore/version"
+	// The release image has no zoneinfo; fly.toml sets TZ.
+	_ "time/tzdata"
 
 	"github.com/spf13/afero"
 	"github.com/spf13/cobra"
+
+	embeddedcontent "github.com/jwhumphries/therefore/content"
+	"github.com/jwhumphries/therefore/internal/config"
+	"github.com/jwhumphries/therefore/internal/content"
+	"github.com/jwhumphries/therefore/internal/renderer"
+	"github.com/jwhumphries/therefore/internal/views"
+	"github.com/jwhumphries/therefore/version"
 )
 
 func main() {
@@ -32,7 +35,7 @@ func newRootCmd(fsys afero.Fs) *cobra.Command {
 		Use:           "therefore",
 		Short:         "A philosophy/theology blog platform",
 		Long:          `Therefore is a blog platform for philosophy and theology content, built with Go + templ backend and React + HeroUI frontend.`,
-		Version:       version.Tag,
+		Version:       version.Version,
 		SilenceUsage:  true,
 		SilenceErrors: true,
 		Args:          cobra.NoArgs,
