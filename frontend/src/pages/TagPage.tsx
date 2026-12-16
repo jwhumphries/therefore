@@ -19,6 +19,7 @@ import {TransitionLink} from '../components/TransitionLink';
 import {TagLink} from '../components/TagLink';
 import {useViewTransitionNavigate} from '../hooks/useViewTransition';
 import {usePageMeta} from '../hooks/usePageMeta';
+import {useTimeouts} from '../hooks/useTimeouts';
 
 // Animation durations in ms
 const ANIMATION_TIMING = {
@@ -223,6 +224,7 @@ export function TagPage() {
     tagPostsOptions(tag, currentPage, sortBy, sortOrder),
   );
   const navigate = useViewTransitionNavigate();
+  const later = useTimeouts();
 
   const totalPages = data ? Math.ceil(data.total / TAG_POSTS_LIMIT) : 0;
 
@@ -234,17 +236,17 @@ export function TagPage() {
       setAnimationState('exiting');
 
       // After exit animation, apply state change and start enter
-      setTimeout(() => {
+      later(() => {
         onStateChange();
         setAnimationState('entering');
 
         // After enter animation, return to idle
-        setTimeout(() => {
+        later(() => {
           setAnimationState('idle');
         }, enter);
       }, exit);
     },
-    [],
+    [later],
   );
 
   const handlePageChange = useCallback(

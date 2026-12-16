@@ -5,6 +5,7 @@ import {useSeries} from '../api/posts';
 import {SeriesAccordion} from '../components/SeriesAccordion';
 import type {NavigationState} from '../hooks/useViewTransition';
 import {usePageMeta} from '../hooks/usePageMeta';
+import {useTimeouts} from '../hooks/useTimeouts';
 
 const SERIES_PER_PAGE = 15;
 
@@ -153,6 +154,7 @@ export function SeriesPage() {
   const [animationType, setAnimationType] =
     useState<AnimationType>('page-forward');
   const [openSeries, setOpenSeries] = useState<string | null>(null);
+  const later = useTimeouts();
 
   const totalPages = data ? Math.ceil(data.length / SERIES_PER_PAGE) : 0;
 
@@ -187,17 +189,17 @@ export function SeriesPage() {
       setAnimationState('exiting');
 
       // After exit animation, apply state change and start enter
-      setTimeout(() => {
+      later(() => {
         onStateChange();
         setAnimationState('entering');
 
         // After enter animation, return to idle
-        setTimeout(() => {
+        later(() => {
           setAnimationState('idle');
         }, ANIMATION_TIMING.pageEnter);
       }, ANIMATION_TIMING.pageExit);
     },
-    [],
+    [later],
   );
 
   const handlePageChange = useCallback(
