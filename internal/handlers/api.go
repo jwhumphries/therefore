@@ -106,7 +106,7 @@ func (h *APIHandler) ListPosts(c *echo.Context) error {
 
 	posts, total, err := h.store.ListPosts(c.Request().Context(), opts)
 	if err != nil {
-		return echo.NewHTTPError(http.StatusInternalServerError, "failed to list posts")
+		return echo.NewHTTPError(http.StatusInternalServerError, "failed to list posts").Wrap(err)
 	}
 
 	resp := ListPostsResponse{
@@ -115,7 +115,7 @@ func (h *APIHandler) ListPosts(c *echo.Context) error {
 	}
 
 	for _, post := range posts {
-		resp.Posts = append(resp.Posts, postToResponse(post, false, true))
+		resp.Posts = append(resp.Posts, postToResponse(post, true))
 	}
 
 	return c.JSON(http.StatusOK, resp)
@@ -129,17 +129,25 @@ func (h *APIHandler) GetPost(c *echo.Context) error {
 		if errors.Is(err, content.ErrPostNotFound) {
 			return echo.NewHTTPError(http.StatusNotFound, "post not found")
 		}
-		return echo.NewHTTPError(http.StatusInternalServerError, "failed to get post")
+		return echo.NewHTTPError(http.StatusInternalServerError, "failed to get post").Wrap(err)
 	}
 
-	return c.JSON(http.StatusOK, postToResponse(post, true, false))
+	resp := postToResponse(post, false)
+	// Wrap the rendered markdown with the Article template
+	html, err := views.RenderToString(c.Request().Context(), views.Article(post, post.HTMLContent))
+	if err != nil {
+		return echo.NewHTTPError(http.StatusInternalServerError, "failed to render post").Wrap(err)
+	}
+	resp.HTMLContent = html
+
+	return c.JSON(http.StatusOK, resp)
 }
 
 // ListTags returns a JSON list of tags with counts.
 func (h *APIHandler) ListTags(c *echo.Context) error {
 	tags, err := h.store.GetTags(c.Request().Context())
 	if err != nil {
-		return echo.NewHTTPError(http.StatusInternalServerError, "failed to get tags")
+		return echo.NewHTTPError(http.StatusInternalServerError, "failed to get tags").Wrap(err)
 	}
 
 	resp := make([]TagResponse, 0, len(tags))
@@ -157,7 +165,7 @@ func (h *APIHandler) ListTags(c *echo.Context) error {
 func (h *APIHandler) ListSeries(c *echo.Context) error {
 	series, err := h.store.GetSeries(c.Request().Context())
 	if err != nil {
-		return echo.NewHTTPError(http.StatusInternalServerError, "failed to get series")
+		return echo.NewHTTPError(http.StatusInternalServerError, "failed to get series").Wrap(err)
 	}
 
 	resp := make([]SeriesResponse, 0, len(series))
@@ -254,7 +262,7 @@ func extractSearchContent(htmlContent string, maxLen int) string {
 	return text
 }
 
-func postToResponse(post *content.Post, includeContent bool, includeSearchContent bool) PostResponse {
+func postToResponse(post *content.Post, includeSearchContent bool) PostResponse {
 	resp := PostResponse{
 		Slug:        post.Meta.Slug,
 		Title:       post.Meta.Title,
@@ -277,11 +285,6 @@ func postToResponse(post *content.Post, includeContent bool, includeSearchConten
 	if includeSearchContent {
 		// Extract plain text from HTML for search indexing (800 chars max)
 		resp.SearchContent = extractSearchContent(post.HTMLContent, 800)
-	}
-
-	if includeContent {
-		// Wrap the rendered markdown with the Article template
-		resp.HTMLContent = views.RenderToString(views.Article(post, post.HTMLContent))
 	}
 	return resp
 }

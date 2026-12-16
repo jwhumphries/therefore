@@ -211,10 +211,9 @@ The splash page (`frontend/src/pages/SplashPage.tsx`) features a canvas-based an
 
 - `THEREFORE_PORT` (default: `:8080`)
 - `THEREFORE_LOG_LEVEL` (default: `info`)
-- `THEREFORE_DEV` (default: `false`) - Enables Vite dev server asset URLs
 - `THEREFORE_BASE_URL` (default: `http://localhost:8080`) - Base URL for sitemap/robots.txt
 
-CLI flags: `--config`, `--port`, `--log-level`, `--dev`, `--base-url`
+CLI flags: `--config`, `--port`, `--log-level`, `--base-url`
 
 ## Deployment
 

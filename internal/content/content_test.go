@@ -2,8 +2,9 @@
 package content
 
 import (
-	"context"
 	"errors"
+	"slices"
+	"strings"
 	"testing"
 	"time"
 
@@ -102,7 +103,7 @@ Content here.`), 0644)
 		t.Fatalf("NewEmbeddedStore() error = %v", err)
 	}
 
-	ctx := context.Background()
+	ctx := t.Context()
 
 	// Test successful get
 	post, err := store.GetPost(ctx, "test-post")
@@ -150,7 +151,7 @@ Draft content.`), 0644)
 		t.Fatalf("NewEmbeddedStore() error = %v", err)
 	}
 
-	ctx := context.Background()
+	ctx := t.Context()
 
 	// Published should be found
 	_, err = store.GetPost(ctx, "published")
@@ -191,7 +192,7 @@ Future content.`), 0644)
 		t.Fatalf("NewEmbeddedStore() error = %v", err)
 	}
 
-	ctx := context.Background()
+	ctx := t.Context()
 
 	// Past should be found
 	_, err = store.GetPost(ctx, "past-post")
@@ -228,7 +229,7 @@ Content.`), 0644)
 		t.Fatalf("NewEmbeddedStore() error = %v", err)
 	}
 
-	ctx := context.Background()
+	ctx := t.Context()
 
 	// Test sorting (newest first)
 	posts, total, err := store.ListPosts(ctx, ListOptions{})
@@ -307,7 +308,7 @@ Content.`), 0644)
 		t.Fatalf("NewEmbeddedStore() error = %v", err)
 	}
 
-	ctx := context.Background()
+	ctx := t.Context()
 
 	// Filter by philosophy tag
 	posts, total, err := store.ListPosts(ctx, ListOptions{Tag: "philosophy"})
@@ -374,7 +375,7 @@ Content.`), 0644)
 		t.Fatalf("NewEmbeddedStore() error = %v", err)
 	}
 
-	ctx := context.Background()
+	ctx := t.Context()
 
 	tags, err := store.GetTags(ctx)
 	if err != nil {
@@ -409,7 +410,7 @@ Content.`), 0644)
 		t.Fatalf("NewEmbeddedStore() error = %v", err)
 	}
 
-	ctx := context.Background()
+	ctx := t.Context()
 
 	post, err := store.GetPost(ctx, "my-post-name")
 	if err != nil {
@@ -456,7 +457,7 @@ Content.`), 0644)
 		t.Fatalf("NewEmbeddedStore() error = %v", err)
 	}
 
-	ctx := context.Background()
+	ctx := t.Context()
 
 	series, err := store.GetSeries(ctx)
 	if err != nil {
@@ -487,5 +488,55 @@ Content.`), 0644)
 	// Series B has: theology (1)
 	if len(series[1].TopTags) != 1 || series[1].TopTags[0] != "theology" {
 		t.Errorf("series[1].TopTags = %v, want [theology]", series[1].TopTags)
+	}
+}
+
+func TestEmbeddedStore_SameDateOrderIsDeterministic(t *testing.T) {
+	slugs := []string{"echo", "alpha", "delta", "charlie", "bravo", "foxtrot", "golf", "hotel"}
+	fs := afero.NewMemMapFs()
+	for _, slug := range slugs {
+		_ = afero.WriteFile(fs, slug+".md", []byte(`---
+title: `+strings.ToUpper(slug)+`
+slug: `+slug+`
+publishDate: 2024-12-01T00:00:00Z
+tags:
+  - shared
+---
+Body.`), 0644)
+	}
+	want := []string{"alpha", "bravo", "charlie", "delta", "echo", "foxtrot", "golf", "hotel"}
+	ctx := t.Context()
+
+	for range 50 {
+		store, err := NewEmbeddedStore(fs, &mockRenderer{})
+		if err != nil {
+			t.Fatalf("NewEmbeddedStore() error = %v", err)
+		}
+		for name, opts := range map[string]ListOptions{
+			"default":       {},
+			"tag":           {Tag: "shared"},
+			"date desc":     {SortBy: SortByDate, SortOrder: SortDesc},
+			"date asc":      {SortBy: SortByDate, SortOrder: SortAsc},
+			"title desc":    {SortBy: SortByTitle, SortOrder: SortDesc},
+			"reading time":  {SortBy: SortByReadingTime},
+			"tag date desc": {Tag: "shared", SortBy: SortByDate},
+		} {
+			posts, _, err := store.ListPosts(ctx, opts)
+			if err != nil {
+				t.Fatalf("ListPosts(%s) error = %v", name, err)
+			}
+			got := make([]string, len(posts))
+			for i, p := range posts {
+				got[i] = p.Meta.Slug
+			}
+			w := want
+			if name == "title desc" {
+				w = slices.Clone(want)
+				slices.Reverse(w)
+			}
+			if !slices.Equal(got, w) {
+				t.Fatalf("ListPosts(%s) order = %v, want %v", name, got, w)
+			}
+		}
 	}
 }
