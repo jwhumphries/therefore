@@ -2,7 +2,6 @@
 package content
 
 import (
-	"context"
 	"errors"
 	"testing"
 	"time"
@@ -102,7 +101,7 @@ Content here.`), 0644)
 		t.Fatalf("NewEmbeddedStore() error = %v", err)
 	}
 
-	ctx := context.Background()
+	ctx := t.Context()
 
 	// Test successful get
 	post, err := store.GetPost(ctx, "test-post")
@@ -150,7 +149,7 @@ Draft content.`), 0644)
 		t.Fatalf("NewEmbeddedStore() error = %v", err)
 	}
 
-	ctx := context.Background()
+	ctx := t.Context()
 
 	// Published should be found
 	_, err = store.GetPost(ctx, "published")
@@ -191,7 +190,7 @@ Future content.`), 0644)
 		t.Fatalf("NewEmbeddedStore() error = %v", err)
 	}
 
-	ctx := context.Background()
+	ctx := t.Context()
 
 	// Past should be found
 	_, err = store.GetPost(ctx, "past-post")
@@ -228,7 +227,7 @@ Content.`), 0644)
 		t.Fatalf("NewEmbeddedStore() error = %v", err)
 	}
 
-	ctx := context.Background()
+	ctx := t.Context()
 
 	// Test sorting (newest first)
 	posts, total, err := store.ListPosts(ctx, ListOptions{})
@@ -307,7 +306,7 @@ Content.`), 0644)
 		t.Fatalf("NewEmbeddedStore() error = %v", err)
 	}
 
-	ctx := context.Background()
+	ctx := t.Context()
 
 	// Filter by philosophy tag
 	posts, total, err := store.ListPosts(ctx, ListOptions{Tag: "philosophy"})
@@ -374,7 +373,7 @@ Content.`), 0644)
 		t.Fatalf("NewEmbeddedStore() error = %v", err)
 	}
 
-	ctx := context.Background()
+	ctx := t.Context()
 
 	tags, err := store.GetTags(ctx)
 	if err != nil {
@@ -409,7 +408,7 @@ Content.`), 0644)
 		t.Fatalf("NewEmbeddedStore() error = %v", err)
 	}
 
-	ctx := context.Background()
+	ctx := t.Context()
 
 	post, err := store.GetPost(ctx, "my-post-name")
 	if err != nil {
@@ -456,7 +455,7 @@ Content.`), 0644)
 		t.Fatalf("NewEmbeddedStore() error = %v", err)
 	}
 
-	ctx := context.Background()
+	ctx := t.Context()
 
 	series, err := store.GetSeries(ctx)
 	if err != nil {

@@ -285,7 +285,7 @@ func parseFrontmatter(content []byte) (PostMeta, string, error) {
 	for {
 		line, err := reader.ReadString('\n')
 		if errors.Is(err, io.EOF) {
-			return meta, "", fmt.Errorf("unclosed frontmatter")
+			return meta, "", errors.New("unclosed frontmatter")
 		}
 		if err != nil {
 			return meta, "", err
@@ -552,7 +552,7 @@ func (s *EmbeddedStore) GetPostAsset(_ context.Context, slug, filename string) (
 
 	// Prevent directory traversal
 	if strings.Contains(filename, "..") || strings.HasPrefix(filename, "/") {
-		return nil, fmt.Errorf("invalid filename")
+		return nil, errors.New("invalid filename")
 	}
 
 	assetPath := filepath.Join(post.BundleDir, filename)
