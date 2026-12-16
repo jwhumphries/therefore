@@ -8,6 +8,9 @@ import (
 	"log/slog"
 	"os"
 
+	// The release image has no zoneinfo; fly.toml sets TZ.
+	_ "time/tzdata"
+
 	"github.com/spf13/afero"
 	"github.com/spf13/cobra"
 
