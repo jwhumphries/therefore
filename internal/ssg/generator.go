@@ -25,7 +25,7 @@ var (
 )
 
 // pageData is written into each page as JSON and seeded into the SPA's query
-// cache by frontend/src/ssgData.ts. Its values are the API's own responses.
+// cache by frontend/src/api/ssgData.ts. Its values are the API's own responses.
 type pageData struct {
 	Posts  *handlers.ListPostsResponse `json:"posts,omitempty"`
 	Tag    string                      `json:"tag,omitempty"`
