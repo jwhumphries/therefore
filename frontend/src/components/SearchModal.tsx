@@ -1,4 +1,4 @@
-import {useState, useMemo, useCallback, useRef} from 'react';
+import {useState, useMemo, useCallback, useEffect, useRef} from 'react';
 import {Modal, Input, Skeleton} from '@heroui/react';
 import Fuse, {type IFuseOptions, type FuseResult} from 'fuse.js';
 import {usePosts} from '../api/posts';
@@ -135,6 +135,8 @@ export function SearchModal({isOpen, onOpenChange}: SearchModalProps) {
     [onOpenChange],
   );
 
+  useEffect(() => () => clearTimeout(resetTimeoutRef.current), []);
+
   const posts = data?.posts;
   const fuse = useMemo(() => {
     if (!posts) return null;
@@ -189,18 +191,18 @@ export function SearchModal({isOpen, onOpenChange}: SearchModalProps) {
 
   const handleSelect = useCallback(
     (slug: string) => {
-      onOpenChange(false);
+      handleOpenChange(false);
       navigate(`/posts/${slug}`);
     },
-    [onOpenChange, navigate],
+    [handleOpenChange, navigate],
   );
 
   const handleSeriesSelect = useCallback(
     (series: string) => {
-      onOpenChange(false);
+      handleOpenChange(false);
       navigate('/series', {openSeries: series});
     },
-    [onOpenChange, navigate],
+    [handleOpenChange, navigate],
   );
 
   const handleKeyDown = useCallback(
