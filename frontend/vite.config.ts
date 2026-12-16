@@ -2,6 +2,9 @@ import {defineConfig} from 'vite';
 import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
 
+// The compose service that runs the Go server.
+const backend = 'http://app:8080';
+
 export default defineConfig({
   plugins: [react(), tailwindcss()],
   build: {
@@ -17,22 +20,16 @@ export default defineConfig({
   },
   server: {
     host: true,
-    port: 3000,
+    port: 5173,
+    strictPort: true,
+    allowedHosts: ['vite'],
     proxy: {
-      // Proxy API requests to Go backend
-      '/api': {
-        target: 'http://localhost:8080',
-        changeOrigin: true,
-      },
-      '/healthz': {
-        target: 'http://localhost:8080',
-        changeOrigin: true,
-      },
-      // Proxy post bundle assets (e.g., /posts/my-post/image.jpg)
-      '^/posts/[^/]+/[^/]+\\.[^/]+$': {
-        target: 'http://localhost:8080',
-        changeOrigin: true,
-      },
+      '/api': {target: backend},
+      '/healthz': {target: backend},
+      '/robots.txt': {target: backend},
+      '/sitemap.xml': {target: backend},
+      // Post bundle assets, e.g. /posts/my-post/diagram.svg
+      '^/posts/[^/]+/[^/]+\\.[^/]+$': {target: backend},
     },
   },
 });
