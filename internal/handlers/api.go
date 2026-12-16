@@ -106,7 +106,7 @@ func (h *APIHandler) ListPosts(c *echo.Context) error {
 
 	posts, total, err := h.store.ListPosts(c.Request().Context(), opts)
 	if err != nil {
-		return echo.NewHTTPError(http.StatusInternalServerError, "failed to list posts")
+		return echo.NewHTTPError(http.StatusInternalServerError, "failed to list posts").Wrap(err)
 	}
 
 	resp := ListPostsResponse{
@@ -129,7 +129,7 @@ func (h *APIHandler) GetPost(c *echo.Context) error {
 		if errors.Is(err, content.ErrPostNotFound) {
 			return echo.NewHTTPError(http.StatusNotFound, "post not found")
 		}
-		return echo.NewHTTPError(http.StatusInternalServerError, "failed to get post")
+		return echo.NewHTTPError(http.StatusInternalServerError, "failed to get post").Wrap(err)
 	}
 
 	return c.JSON(http.StatusOK, postToResponse(post, true, false))
@@ -139,7 +139,7 @@ func (h *APIHandler) GetPost(c *echo.Context) error {
 func (h *APIHandler) ListTags(c *echo.Context) error {
 	tags, err := h.store.GetTags(c.Request().Context())
 	if err != nil {
-		return echo.NewHTTPError(http.StatusInternalServerError, "failed to get tags")
+		return echo.NewHTTPError(http.StatusInternalServerError, "failed to get tags").Wrap(err)
 	}
 
 	resp := make([]TagResponse, 0, len(tags))
@@ -157,7 +157,7 @@ func (h *APIHandler) ListTags(c *echo.Context) error {
 func (h *APIHandler) ListSeries(c *echo.Context) error {
 	series, err := h.store.GetSeries(c.Request().Context())
 	if err != nil {
-		return echo.NewHTTPError(http.StatusInternalServerError, "failed to get series")
+		return echo.NewHTTPError(http.StatusInternalServerError, "failed to get series").Wrap(err)
 	}
 
 	resp := make([]SeriesResponse, 0, len(series))

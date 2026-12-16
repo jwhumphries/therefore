@@ -43,7 +43,7 @@ func SitemapHandler(store content.ContentStore, baseURL string) echo.HandlerFunc
 		// Posts
 		posts, _, err := store.ListPosts(ctx, content.ListOptions{})
 		if err != nil {
-			return echo.NewHTTPError(http.StatusInternalServerError, "failed to list posts")
+			return echo.NewHTTPError(http.StatusInternalServerError, "failed to list posts").Wrap(err)
 		}
 		for _, post := range posts {
 			urlset.URLs = append(urlset.URLs, sitemapURL{
@@ -55,7 +55,7 @@ func SitemapHandler(store content.ContentStore, baseURL string) echo.HandlerFunc
 		// Tags
 		tags, err := store.GetTags(ctx)
 		if err != nil {
-			return echo.NewHTTPError(http.StatusInternalServerError, "failed to list tags")
+			return echo.NewHTTPError(http.StatusInternalServerError, "failed to list tags").Wrap(err)
 		}
 		for _, tag := range tags {
 			urlset.URLs = append(urlset.URLs, sitemapURL{
@@ -66,7 +66,7 @@ func SitemapHandler(store content.ContentStore, baseURL string) echo.HandlerFunc
 		// Series
 		seriesList, err := store.GetSeries(ctx)
 		if err != nil {
-			return echo.NewHTTPError(http.StatusInternalServerError, "failed to list series")
+			return echo.NewHTTPError(http.StatusInternalServerError, "failed to list series").Wrap(err)
 		}
 		for _, s := range seriesList {
 			urlset.URLs = append(urlset.URLs, sitemapURL{
@@ -76,7 +76,7 @@ func SitemapHandler(store content.ContentStore, baseURL string) echo.HandlerFunc
 
 		output, err := xml.MarshalIndent(urlset, "", "  ")
 		if err != nil {
-			return echo.NewHTTPError(http.StatusInternalServerError, "failed to generate sitemap")
+			return echo.NewHTTPError(http.StatusInternalServerError, "failed to generate sitemap").Wrap(err)
 		}
 
 		c.Response().Header().Set("Content-Type", "application/xml; charset=utf-8")
