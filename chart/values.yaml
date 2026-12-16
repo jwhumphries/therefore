@@ -1,0 +1,73 @@
+image:
+  repository: ghcr.io/jwhumphries/therefore
+  # Stamped with the pushed digest by the release workflow; wins over tag.
+  digest: ""
+  # Used only when digest is empty; defaults to the chart appVersion.
+  tag: ""
+  pullPolicy: IfNotPresent
+
+imagePullSecrets: []
+nameOverride: ""
+fullnameOverride: ""
+
+# Overrides the image entrypoint, which is the binary itself.
+command: []
+
+# Plain environment variables: THEREFORE_* config keys (internal/config) and TZ.
+env:
+  THEREFORE_BASE_URL: https://faith.john-humphries.com
+  THEREFORE_PORT: ":8080"
+  THEREFORE_LOG_LEVEL: info
+  TZ: America/New_York
+
+# Name of a Secret whose keys all become environment variables (envFrom).
+existingSecret: ""
+
+serviceAccount:
+  create: true
+  annotations: {}
+  name: ""
+
+podAnnotations: {}
+
+# 10001 is the app user in the release image.
+podSecurityContext:
+  runAsNonRoot: true
+  runAsUser: 10001
+  runAsGroup: 10001
+  seccompProfile:
+    type: RuntimeDefault
+
+securityContext:
+  allowPrivilegeEscalation: false
+  readOnlyRootFilesystem: true
+  capabilities:
+    drop: [ALL]
+
+service:
+  type: ClusterIP
+  port: 80
+
+ingress:
+  enabled: false
+  className: ""
+  annotations: {}
+  hosts:
+    - host: therefore.example.com
+      paths:
+        - path: /
+          pathType: Prefix
+  tls: []
+  #  - secretName: therefore-tls
+  #    hosts: [therefore.example.com]
+
+resources:
+  requests:
+    cpu: 50m
+    memory: 64Mi
+  limits:
+    memory: 256Mi
+
+nodeSelector: {}
+tolerations: []
+affinity: {}
