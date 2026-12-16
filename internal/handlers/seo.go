@@ -7,9 +7,9 @@ import (
 	"strings"
 	"time"
 
-	"therefore/internal/content"
-
 	"github.com/labstack/echo/v5"
+
+	"github.com/jwhumphries/therefore/internal/content"
 )
 
 // RobotsTxtHandler returns a handler that serves robots.txt.

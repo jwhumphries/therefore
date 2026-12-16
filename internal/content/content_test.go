@@ -8,9 +8,9 @@ import (
 	"testing"
 	"time"
 
-	"therefore/internal/renderer"
-
 	"github.com/spf13/afero"
+
+	"github.com/jwhumphries/therefore/internal/renderer"
 )
 
 // mockRenderer implements Renderer for testing.

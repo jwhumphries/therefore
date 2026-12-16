@@ -9,12 +9,12 @@ import (
 	"strings"
 	"testing"
 
-	"therefore/internal/content"
-	"therefore/internal/handlers"
-	"therefore/internal/renderer"
-	"therefore/internal/views"
-
 	"github.com/spf13/afero"
+
+	"github.com/jwhumphries/therefore/internal/content"
+	"github.com/jwhumphries/therefore/internal/handlers"
+	"github.com/jwhumphries/therefore/internal/renderer"
+	"github.com/jwhumphries/therefore/internal/views"
 )
 
 const viteIndex = `<!DOCTYPE html>

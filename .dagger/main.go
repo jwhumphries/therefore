@@ -213,7 +213,7 @@ func (m *Therefore) BuildBinary(source *dagger.Directory, version string) *dagge
 		WithWorkdir("/app").
 		WithExec([]string{
 			"go", "build",
-			"-ldflags", "-X therefore/version.Tag=" + strings.TrimSpace(version),
+			"-ldflags", "-X github.com/jwhumphries/therefore/version.Version=" + strings.TrimSpace(version),
 			"-o", "/therefore",
 			"./cmd/therefore/",
 		})

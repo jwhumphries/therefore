@@ -11,14 +11,14 @@ import (
 	"syscall"
 	"time"
 
-	"therefore/internal/config"
-	"therefore/internal/content"
-	"therefore/internal/handlers"
-	"therefore/internal/static"
-	"therefore/version"
-
 	"github.com/labstack/echo/v5"
 	"github.com/labstack/echo/v5/middleware"
+
+	"github.com/jwhumphries/therefore/internal/config"
+	"github.com/jwhumphries/therefore/internal/content"
+	"github.com/jwhumphries/therefore/internal/handlers"
+	"github.com/jwhumphries/therefore/internal/static"
+	"github.com/jwhumphries/therefore/version"
 )
 
 func runServer(ctx context.Context, logger *slog.Logger, cfg config.Config) error {
@@ -38,7 +38,7 @@ func runServer(ctx context.Context, logger *slog.Logger, cfg config.Config) erro
 		return err
 	}
 
-	logger.Info("starting server", "addr", cfg.Addr, "version", version.Tag)
+	logger.Info("starting server", "addr", cfg.Addr, "version", version.Version)
 	return echo.StartConfig{
 		Address:         cfg.Addr,
 		HideBanner:      true,

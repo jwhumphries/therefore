@@ -13,7 +13,7 @@ import (
 	"strconv"
 	"time"
 
-	"therefore/internal/content"
+	"github.com/jwhumphries/therefore/internal/content"
 )
 
 // SSGPostPage renders the post page content (inside Layout).

@@ -4,7 +4,7 @@ import (
 	"context"
 	"errors"
 
-	"therefore/internal/renderer"
+	"github.com/jwhumphries/therefore/internal/renderer"
 )
 
 var (

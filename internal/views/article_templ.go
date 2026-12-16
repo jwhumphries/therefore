@@ -11,7 +11,7 @@ import templruntime "github.com/a-h/templ/runtime"
 
 import (
 	"fmt"
-	"therefore/internal/content"
+	"github.com/jwhumphries/therefore/internal/content"
 )
 
 // readingTimeStr formats reading time as a human-readable string.

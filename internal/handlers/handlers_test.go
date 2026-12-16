@@ -10,9 +10,9 @@ import (
 	"testing"
 	"time"
 
-	"therefore/internal/content"
-
 	"github.com/labstack/echo/v5"
+
+	"github.com/jwhumphries/therefore/internal/content"
 )
 
 // mockStore implements content.ContentStore for testing.

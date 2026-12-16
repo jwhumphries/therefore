@@ -1,4 +1,4 @@
-module therefore
+module github.com/jwhumphries/therefore
 
 go 1.27.0
 
