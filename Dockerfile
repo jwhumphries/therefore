@@ -1,4 +1,4 @@
-FROM golang:1.27-alpine@sha256:70bd7ddea8b6cbe5d6943cde279d6b67feb10cc924fb9100d1d8757c1575b280 AS gobase
+FROM golang:1.27-alpine@sha256:e721a25341dede69b3663852da9a94e5e0fba7441ec4408b562b50aff5a41523 AS gobase
 
 RUN apk add --no-cache git
 RUN go install github.com/air-verse/air@latest
