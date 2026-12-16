@@ -8,27 +8,30 @@ import (
 	"therefore/internal/renderer"
 )
 
-// inlineRenderer is used to process inline markdown within shortcode content
-var inlineRenderer = renderer.NewGoldmarkRenderer()
-
 // ShortcodeRenderers returns a map of shortcode renderers for use with the markdown renderer.
 func ShortcodeRenderers() map[string]renderer.ShortcodeRenderer {
+	s := shortcodes{inline: renderer.NewGoldmarkRenderer()}
 	return map[string]renderer.ShortcodeRenderer{
 		"figure":            renderFigure,
-		"quote":             renderQuote,
-		"sidenote":          renderSidenote,
+		"quote":             s.renderQuote,
+		"sidenote":          s.renderSidenote,
 		"cite":              renderCite,
-		"term":              renderTerm,
-		"parallel":          renderParallel,
+		"term":              s.renderTerm,
+		"parallel":          s.renderParallel,
 		"timeline":          renderTimeline,
-		"scripture":         renderScripture,
-		"scripture-compare": renderScriptureCompare,
+		"scripture":         s.renderScripture,
+		"scripture-compare": s.renderScriptureCompare,
 	}
 }
 
-// renderInlineMarkdown converts inline markdown to HTML, stripping the wrapping <p> tags
-func renderInlineMarkdown(content string) string {
-	html, err := inlineRenderer.Convert([]byte(content))
+// shortcodes holds the goldmark renderer for inline markdown within shortcode content.
+type shortcodes struct {
+	inline *renderer.GoldmarkRenderer
+}
+
+// inlineMarkdown converts inline markdown to HTML, stripping the wrapping <p> tags
+func (s shortcodes) inlineMarkdown(content string) string {
+	html, err := s.inline.Convert([]byte(content))
 	if err != nil {
 		return content
 	}
@@ -45,29 +48,29 @@ func renderFigure(sc renderer.Shortcode, _ *renderer.RenderContext) string {
 	return buf.String()
 }
 
-func renderQuote(sc renderer.Shortcode, _ *renderer.RenderContext) string {
+func (s shortcodes) renderQuote(sc renderer.Shortcode, _ *renderer.RenderContext) string {
 	var buf bytes.Buffer
-	content := renderInlineMarkdown(sc.Content)
+	content := s.inlineMarkdown(sc.Content)
 	_ = Quote(sc.Attrs["author"], sc.Attrs["source"], content).Render(context.Background(), &buf)
 	return buf.String()
 }
 
-func renderSidenote(sc renderer.Shortcode, _ *renderer.RenderContext) string {
+func (s shortcodes) renderSidenote(sc renderer.Shortcode, _ *renderer.RenderContext) string {
 	var buf bytes.Buffer
-	content := renderInlineMarkdown(sc.Content)
+	content := s.inlineMarkdown(sc.Content)
 	_ = Sidenote(sc.Attrs["id"], content).Render(context.Background(), &buf)
 	return buf.String()
 }
 
-func renderParallel(sc renderer.Shortcode, _ *renderer.RenderContext) string {
+func (s shortcodes) renderParallel(sc renderer.Shortcode, _ *renderer.RenderContext) string {
 	// Split content on "---" delimiter
 	parts := strings.SplitN(sc.Content, "---", 2)
 	var left, right string
 	if len(parts) >= 1 {
-		left = renderInlineMarkdown(strings.TrimSpace(parts[0]))
+		left = s.inlineMarkdown(strings.TrimSpace(parts[0]))
 	}
 	if len(parts) >= 2 {
-		right = renderInlineMarkdown(strings.TrimSpace(parts[1]))
+		right = s.inlineMarkdown(strings.TrimSpace(parts[1]))
 	}
 
 	var buf bytes.Buffer
@@ -75,9 +78,9 @@ func renderParallel(sc renderer.Shortcode, _ *renderer.RenderContext) string {
 	return buf.String()
 }
 
-func renderTerm(sc renderer.Shortcode, _ *renderer.RenderContext) string {
+func (s shortcodes) renderTerm(sc renderer.Shortcode, _ *renderer.RenderContext) string {
 	var buf bytes.Buffer
-	content := renderInlineMarkdown(sc.Content)
+	content := s.inlineMarkdown(sc.Content)
 	_ = Term(sc.Attrs["word"], sc.Attrs["origin"], content).Render(context.Background(), &buf)
 	return buf.String()
 }
@@ -89,10 +92,10 @@ func renderTimeline(sc renderer.Shortcode, _ *renderer.RenderContext) string {
 	return buf.String()
 }
 
-func renderScripture(sc renderer.Shortcode, _ *renderer.RenderContext) string {
+func (s shortcodes) renderScripture(sc renderer.Shortcode, _ *renderer.RenderContext) string {
 	// Process inline markdown first, then inject verse number <sup> tags
 	// so goldmark doesn't strip the raw HTML
-	content := renderInlineMarkdown(strings.TrimSpace(sc.Content))
+	content := s.inlineMarkdown(strings.TrimSpace(sc.Content))
 	content = formatVerseNumbers(content)
 	content = applyScriptureDropCap(content)
 	poetry := sc.Attrs["format"] == "poetry"
@@ -102,15 +105,15 @@ func renderScripture(sc renderer.Shortcode, _ *renderer.RenderContext) string {
 	return buf.String()
 }
 
-func renderScriptureCompare(sc renderer.Shortcode, _ *renderer.RenderContext) string {
+func (s shortcodes) renderScriptureCompare(sc renderer.Shortcode, _ *renderer.RenderContext) string {
 	// Split content on "---" — first section = pinned, rest = alternates
 	sections := strings.Split(sc.Content, "---")
 	if len(sections) < 2 {
 		return ""
 	}
 
-	processSection := func(s string) string {
-		content := renderInlineMarkdown(strings.TrimSpace(s))
+	processSection := func(section string) string {
+		content := s.inlineMarkdown(strings.TrimSpace(section))
 		content = formatVerseNumbers(content)
 		content = applyScriptureDropCap(content)
 		return content
@@ -119,8 +122,8 @@ func renderScriptureCompare(sc renderer.Shortcode, _ *renderer.RenderContext) st
 	pinnedContent := processSection(sections[0])
 
 	var altContents []string
-	for _, s := range sections[1:] {
-		altContents = append(altContents, processSection(s))
+	for _, section := range sections[1:] {
+		altContents = append(altContents, processSection(section))
 	}
 
 	// Parse comma-separated alt version names
