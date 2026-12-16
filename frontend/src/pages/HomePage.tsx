@@ -1,13 +1,10 @@
 import {useRef, useEffect, useState} from 'react';
 import {Card, Chip, Skeleton, ScrollShadow} from '@heroui/react';
-import {usePaginatedPosts} from '../api/posts';
+import {homePostsOptions, usePaginatedPosts} from '../api/posts';
 import {TagLink} from '../components/TagLink';
 import {useViewTransitionNavigate} from '../hooks/useViewTransition';
 import {ReadingRail, ReadingRailMobile} from '../components/ReadingRail';
 import {usePageMeta} from '../hooks/usePageMeta';
-import {useSSGData} from '../hooks/useSSGData';
-
-const LATEST_POSTS_LIMIT = 10;
 
 function isNewPost(publishDate: string): boolean {
   const sevenDaysAgo = Date.now() - 7 * 24 * 60 * 60 * 1000;
@@ -33,14 +30,11 @@ function PostCardSkeleton() {
 }
 
 export function HomePage() {
-  useSSGData(); // Pre-seed query cache from SSG data
   usePageMeta({
     title: 'Latest Posts',
     description: 'Browse the latest posts on Therefore.',
   });
-  const {data, isLoading, error} = usePaginatedPosts({
-    limit: LATEST_POSTS_LIMIT,
-  });
+  const {data, isLoading, error} = usePaginatedPosts(homePostsOptions());
   const navigate = useViewTransitionNavigate();
   const scrollContainerRef = useRef<HTMLDivElement>(null);
   const [railMaxHeight, setRailMaxHeight] = useState<string | undefined>();
