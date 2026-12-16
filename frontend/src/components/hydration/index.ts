@@ -53,10 +53,7 @@ export function hydrateComponents(container: HTMLElement): void {
   });
 
   // Build citations accordion after all citations are hydrated
-  const accordionCleanup = buildCitationsAccordion(container);
-  if (accordionCleanup) {
-    cleanupFunctions.push(accordionCleanup);
-  }
+  cleanupFunctions.push(buildCitationsAccordion(container));
 }
 
 /**

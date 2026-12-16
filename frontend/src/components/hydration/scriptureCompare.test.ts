@@ -39,7 +39,7 @@ function createScriptureCompare(altCount: number): HTMLElement {
 }
 
 describe('initScriptureCompare', () => {
-  let cleanup: () => void;
+  let cleanup: (() => void) | undefined;
 
   afterEach(() => {
     cleanup?.();
@@ -70,9 +70,9 @@ describe('initScriptureCompare', () => {
     const el = createScriptureCompare(3);
     cleanup = initScriptureCompare(el);
     const panels = el.querySelectorAll('.scripture-compare__panel');
-    expect(panels[0].getAttribute('aria-hidden')).toBe('false');
-    expect(panels[1].getAttribute('aria-hidden')).toBe('true');
-    expect(panels[2].getAttribute('aria-hidden')).toBe('true');
+    expect(panels[0]!.getAttribute('aria-hidden')).toBe('false');
+    expect(panels[1]!.getAttribute('aria-hidden')).toBe('true');
+    expect(panels[2]!.getAttribute('aria-hidden')).toBe('true');
   });
 
   it('cycles to next panel on click', () => {
@@ -86,13 +86,13 @@ describe('initScriptureCompare', () => {
     btn.click();
 
     expect(
-      panels[0].classList.contains('scripture-compare__panel--active'),
+      panels[0]!.classList.contains('scripture-compare__panel--active'),
     ).toBe(false);
     expect(
-      panels[1].classList.contains('scripture-compare__panel--active'),
+      panels[1]!.classList.contains('scripture-compare__panel--active'),
     ).toBe(true);
-    expect(panels[0].getAttribute('aria-hidden')).toBe('true');
-    expect(panels[1].getAttribute('aria-hidden')).toBe('false');
+    expect(panels[0]!.getAttribute('aria-hidden')).toBe('true');
+    expect(panels[1]!.getAttribute('aria-hidden')).toBe('false');
   });
 
   it('updates label and position on cycle', () => {
@@ -122,10 +122,10 @@ describe('initScriptureCompare', () => {
     btn.click(); // → panel 0 (wrap)
 
     expect(
-      panels[0].classList.contains('scripture-compare__panel--active'),
+      panels[0]!.classList.contains('scripture-compare__panel--active'),
     ).toBe(true);
     expect(
-      panels[1].classList.contains('scripture-compare__panel--active'),
+      panels[1]!.classList.contains('scripture-compare__panel--active'),
     ).toBe(false);
   });
 
@@ -142,7 +142,7 @@ describe('initScriptureCompare', () => {
     );
 
     expect(
-      panels[1].classList.contains('scripture-compare__panel--active'),
+      panels[1]!.classList.contains('scripture-compare__panel--active'),
     ).toBe(true);
   });
 
@@ -157,7 +157,7 @@ describe('initScriptureCompare', () => {
     btn.dispatchEvent(new KeyboardEvent('keydown', {key: ' ', bubbles: true}));
 
     expect(
-      panels[1].classList.contains('scripture-compare__panel--active'),
+      panels[1]!.classList.contains('scripture-compare__panel--active'),
     ).toBe(true);
   });
 

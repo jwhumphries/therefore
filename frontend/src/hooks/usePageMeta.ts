@@ -63,8 +63,8 @@ export function usePageMeta(meta: PageMeta | string = {}) {
 
   useEffect(() => {
     const fullTitle = opts.title ? `${opts.title} — ${SITE_NAME}` : SITE_NAME;
-    const desc = opts.description || '';
-    const ogType = opts.type || 'website';
+    const desc = opts.description ?? '';
+    const ogType = opts.type ?? 'website';
 
     // Standard meta
     if (desc) setMetaTag('name', 'description', desc);

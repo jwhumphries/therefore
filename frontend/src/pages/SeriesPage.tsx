@@ -1,7 +1,7 @@
 import {useState, useCallback, useEffect} from 'react';
-import {useLocation} from 'react-router-dom';
+import {useLocation} from 'react-router';
 import {Button, Skeleton} from '@heroui/react';
-import {useSeries} from '../hooks/api';
+import {useSeries} from '../api/posts';
 import {SeriesAccordion} from '../components/SeriesAccordion';
 import type {NavigationState} from '../hooks/useViewTransition';
 import {usePageMeta} from '../hooks/usePageMeta';
@@ -53,7 +53,7 @@ function Pagination({currentPage, totalPages, onPageChange}: PaginationProps) {
 
   // Generate page numbers to show
   const getPageNumbers = () => {
-    const pages: Array<number | 'ellipsis'> = [];
+    const pages: Array<number | 'ellipsis-start' | 'ellipsis-end'> = [];
     const showEllipsisThreshold = 7;
 
     if (totalPages <= showEllipsisThreshold) {
@@ -66,7 +66,7 @@ function Pagination({currentPage, totalPages, onPageChange}: PaginationProps) {
       pages.push(1);
 
       if (currentPage > 3) {
-        pages.push('ellipsis');
+        pages.push('ellipsis-start');
       }
 
       // Show pages around current
@@ -78,7 +78,7 @@ function Pagination({currentPage, totalPages, onPageChange}: PaginationProps) {
       }
 
       if (currentPage < totalPages - 2) {
-        pages.push('ellipsis');
+        pages.push('ellipsis-end');
       }
 
       // Always show last page
@@ -105,9 +105,9 @@ function Pagination({currentPage, totalPages, onPageChange}: PaginationProps) {
       </Button>
 
       <div className="flex items-center gap-1">
-        {getPageNumbers().map((page, index) =>
-          page === 'ellipsis' ? (
-            <span key={`ellipsis-${index}`} className="px-2 text-muted">
+        {getPageNumbers().map(page =>
+          typeof page === 'string' ? (
+            <span key={page} className="px-2 text-muted">
               ...
             </span>
           ) : (
@@ -158,23 +158,24 @@ export function SeriesPage() {
 
   // Handle navigation state to auto-open a series
   useEffect(() => {
-    if (navState?.openSeries && data) {
-      const targetSeries = navState.openSeries;
-      // Find which page this series is on
-      const seriesIndex = data.findIndex(s => s.series === targetSeries);
-      if (seriesIndex !== -1) {
-        const targetPage = Math.floor(seriesIndex / SERIES_PER_PAGE) + 1;
-        // Use setTimeout to defer state updates (avoids lint rule)
-        setTimeout(() => {
-          if (targetPage !== currentPage) {
-            setCurrentPage(targetPage);
-          }
-          setOpenSeries(targetSeries);
-        }, 0);
-      }
-      // Clear the navigation state to prevent re-triggering
-      window.history.replaceState({}, document.title);
+    if (!navState?.openSeries || !data) return undefined;
+    const targetSeries = navState.openSeries;
+    // Find which page this series is on
+    const seriesIndex = data.findIndex(s => s.series === targetSeries);
+    let timeout: ReturnType<typeof setTimeout> | undefined;
+    if (seriesIndex !== -1) {
+      const targetPage = Math.floor(seriesIndex / SERIES_PER_PAGE) + 1;
+      // Use setTimeout to defer state updates (avoids lint rule)
+      timeout = setTimeout(() => {
+        if (targetPage !== currentPage) {
+          setCurrentPage(targetPage);
+        }
+        setOpenSeries(targetSeries);
+      }, 0);
     }
+    // Clear the navigation state to prevent re-triggering
+    window.history.replaceState({}, document.title);
+    return () => clearTimeout(timeout);
   }, [navState?.openSeries, data, currentPage]);
 
   // Get current page of series

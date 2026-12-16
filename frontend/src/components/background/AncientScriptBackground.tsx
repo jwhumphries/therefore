@@ -4,7 +4,8 @@ import {
   useReducedMotion,
   useCanvasDimensions,
 } from './useAnimationLoop';
-import {getRandomChar, getRandomScriptType} from './characterSets';
+import {getRandomChar, getRandomScriptType, pickRandom} from './characterSets';
+import type {NonEmpty} from './characterSets';
 import {
   getBlurZone,
   getRiverCenter,
@@ -32,7 +33,7 @@ const CONFIG: AnimationConfig = {
 };
 
 // Color palette - purples from gradient + gold from secondary
-const CHARACTER_COLORS = [
+const CHARACTER_COLORS: NonEmpty<string> = [
   'rgba(109, 40, 217, 0.9)', // #6d28d9 - deep purple
   'rgba(168, 85, 247, 0.9)', // #a855f7 - medium purple
   'rgba(192, 132, 252, 0.85)', // #c084fc - light purple
@@ -58,8 +59,7 @@ function createCharacter(x: number, y: number): Character {
     char: getRandomChar(scriptType),
     x,
     y,
-    color:
-      CHARACTER_COLORS[Math.floor(Math.random() * CHARACTER_COLORS.length)],
+    color: pickRandom(CHARACTER_COLORS),
     opacity: CONFIG.baseOpacity,
     weight: 400,
     morphPhase: 'normal',
@@ -91,7 +91,7 @@ function initializeRows(
 
     rows.push({
       chars,
-      direction: direction as 1 | -1,
+      direction: direction,
       offset: 0,
       y,
     });
@@ -184,7 +184,7 @@ function renderCharacterBatch(
   blur: number,
   dpr: number,
   fontSize: number,
-  opacityMultiplier: number = 1,
+  opacityMultiplier = 1,
 ): void {
   if (count === 0) return;
 
@@ -198,6 +198,7 @@ function renderCharacterBatch(
     const char = chars[i];
     const renderX = renderXs[i];
     const renderY = renderYs[i];
+    if (!char || renderX === undefined || renderY === undefined) continue;
 
     ctx.globalAlpha = char.opacity * opacityMultiplier;
     ctx.font = `${char.weight} ${fontSize * dpr}px 'Lora Variable', Georgia, serif`;

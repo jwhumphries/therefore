@@ -1,7 +1,9 @@
 import {useRef} from 'react';
-import {motion, useScroll, useTransform, MotionValue} from 'motion/react';
+import type {MotionValue} from 'motion/react';
+import {motion, useScroll, useTransform} from 'motion/react';
 
 const BAR_COUNT = 30;
+const BAR_INDICES = Array.from({length: BAR_COUNT}, (_, i) => i);
 const INITIAL_WIDTH = 20;
 const MAX_WIDTH = 35;
 
@@ -75,7 +77,7 @@ export function ScrollProgressBars({contentRef}: ScrollProgressBarsProps) {
       className="flex flex-col items-start justify-between h-full"
       aria-hidden="true"
     >
-      {Array.from({length: BAR_COUNT}).map((_, i) => (
+      {BAR_INDICES.map(i => (
         <Bar key={i} index={i} scrollYProgress={scrollYProgress} />
       ))}
     </div>

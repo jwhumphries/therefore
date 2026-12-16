@@ -1,5 +1,5 @@
 import {useState} from 'react';
-import {useLocation, Outlet} from 'react-router-dom';
+import {useLocation, Outlet} from 'react-router';
 import type {ReactNode} from 'react';
 import {Button} from '@heroui/react';
 import {ThemeSwitcher} from './ThemeSwitcher';

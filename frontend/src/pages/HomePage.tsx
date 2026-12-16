@@ -1,6 +1,6 @@
 import {useRef, useEffect, useState} from 'react';
 import {Card, Chip, Skeleton, ScrollShadow} from '@heroui/react';
-import {usePaginatedPosts} from '../hooks/api';
+import {usePaginatedPosts} from '../api/posts';
 import {TagLink} from '../components/TagLink';
 import {useViewTransitionNavigate} from '../hooks/useViewTransition';
 import {ReadingRail, ReadingRailMobile} from '../components/ReadingRail';
@@ -103,7 +103,7 @@ export function HomePage() {
         >
           <div className="space-y-6 pr-2">
             {data.posts.map(post => (
-              <article
+              <div
                 key={post.slug}
                 onClick={() => navigate(`/posts/${post.slug}`)}
                 onKeyDown={e => {
@@ -161,7 +161,7 @@ export function HomePage() {
                     </Card.Footer>
                   )}
                 </Card>
-              </article>
+              </div>
             ))}
           </div>
         </ScrollShadow>

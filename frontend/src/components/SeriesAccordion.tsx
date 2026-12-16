@@ -23,22 +23,24 @@ export function SeriesAccordion({
 }: SeriesAccordionProps) {
   const [isOpen, setIsOpen] = useState(defaultOpen);
   const accordionRef = useRef<HTMLDivElement>(null);
-  const hasScrolled = useRef(false);
+  const hasScrolledRef = useRef(false);
 
   // Sync isOpen when defaultOpen changes (e.g., from navigation state)
   useEffect(() => {
     if (defaultOpen && !isOpen) {
       // Delay opening to let the page transition settle
-      setTimeout(() => setIsOpen(true), 400);
+      const timeout = setTimeout(() => setIsOpen(true), 400);
+      return () => clearTimeout(timeout);
     }
+    return undefined;
   }, [defaultOpen, isOpen]);
 
   // Scroll into view when opened via defaultOpen (from navigation)
   useEffect(() => {
-    if (defaultOpen && !hasScrolled.current && accordionRef.current) {
-      hasScrolled.current = true;
+    if (defaultOpen && !hasScrolledRef.current && accordionRef.current) {
       // Delay scroll to sync with accordion opening, then animate smoothly
-      setTimeout(() => {
+      const timeout = setTimeout(() => {
+        hasScrolledRef.current = true;
         if (accordionRef.current) {
           // Calculate target position with offset for header
           const headerOffset = 80;
@@ -53,7 +55,9 @@ export function SeriesAccordion({
           });
         }
       }, 350);
+      return () => clearTimeout(timeout);
     }
+    return undefined;
   }, [defaultOpen]);
 
   const handleToggle = () => {

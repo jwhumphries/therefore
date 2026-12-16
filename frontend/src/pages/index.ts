@@ -5,3 +5,4 @@ export {TagsPage} from './TagsPage';
 export {TagPage} from './TagPage';
 export {AboutPage} from './AboutPage';
 export {SeriesPage} from './SeriesPage';
+export {NotFoundPage} from './NotFoundPage';
