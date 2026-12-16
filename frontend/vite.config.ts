@@ -7,7 +7,7 @@ export default defineConfig({
   build: {
     outDir: '../internal/static/dist',
     emptyOutDir: true,
-    rollupOptions: {
+    rolldownOptions: {
       output: {
         entryFileNames: 'assets/[name]-[hash].js',
         chunkFileNames: 'assets/[name]-[hash].js',

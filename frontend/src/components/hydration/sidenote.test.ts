@@ -14,7 +14,7 @@ function createSidenote(content: string): HTMLElement {
 }
 
 describe('initSidenote', () => {
-  let cleanup: () => void;
+  let cleanup: (() => void) | undefined;
 
   afterEach(() => {
     cleanup?.();

@@ -114,7 +114,7 @@ function Pagination({currentPage, totalPages, onPageChange}: PaginationProps) {
 
   // Generate page numbers to show
   const getPageNumbers = () => {
-    const pages: Array<number | 'ellipsis'> = [];
+    const pages: Array<number | 'ellipsis-start' | 'ellipsis-end'> = [];
     const showEllipsisThreshold = 7;
 
     if (totalPages <= showEllipsisThreshold) {
@@ -127,7 +127,7 @@ function Pagination({currentPage, totalPages, onPageChange}: PaginationProps) {
       pages.push(1);
 
       if (currentPage > 3) {
-        pages.push('ellipsis');
+        pages.push('ellipsis-start');
       }
 
       // Show pages around current
@@ -139,7 +139,7 @@ function Pagination({currentPage, totalPages, onPageChange}: PaginationProps) {
       }
 
       if (currentPage < totalPages - 2) {
-        pages.push('ellipsis');
+        pages.push('ellipsis-end');
       }
 
       // Always show last page
@@ -166,9 +166,9 @@ function Pagination({currentPage, totalPages, onPageChange}: PaginationProps) {
       </Button>
 
       <div className="flex items-center gap-1">
-        {getPageNumbers().map((page, index) =>
-          page === 'ellipsis' ? (
-            <span key={`ellipsis-${index}`} className="px-2 text-muted">
+        {getPageNumbers().map(page =>
+          typeof page === 'string' ? (
+            <span key={page} className="px-2 text-muted">
               ...
             </span>
           ) : (
@@ -376,7 +376,7 @@ export function TagPage() {
             className={`posts-container space-y-6 ${getAnimationClass(animationState, animationType)}`}
           >
             {data.posts.map(post => (
-              <article
+              <div
                 key={post.slug}
                 onClick={() => navigate(`/posts/${post.slug}`)}
                 onKeyDown={e => {
@@ -434,7 +434,7 @@ export function TagPage() {
                     </Card.Footer>
                   )}
                 </Card>
-              </article>
+              </div>
             ))}
           </div>
 

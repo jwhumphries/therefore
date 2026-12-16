@@ -133,6 +133,8 @@ export function PostPage() {
         <div
           ref={contentRef}
           className="post-content"
+          // htmlContent is rendered by the Go markdown renderer from embedded posts.
+          // eslint-disable-next-line @eslint-react/dom-no-dangerously-set-innerhtml
           dangerouslySetInnerHTML={{__html: post.htmlContent}}
         />
       </div>

@@ -82,9 +82,7 @@ export function useSeriesPosts(series: string) {
   return useQuery<PostsResponse, ApiError>({
     queryKey: postKeys.series(series),
     queryFn: () =>
-      api.get<PostsResponse>(
-        `/api/posts?series=${encodeURIComponent(series)}`,
-      ),
+      api.get<PostsResponse>(`/api/posts?series=${encodeURIComponent(series)}`),
     enabled: series !== '',
   });
 }

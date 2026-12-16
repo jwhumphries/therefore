@@ -20,11 +20,11 @@ const tagPageSize = 6;
 /** Seeds the query cache from the SSG data script so hydration does not refetch. */
 export function useSSGData() {
   const queryClient = useQueryClient();
-  const hasProcessed = useRef(false);
+  const hasProcessedRef = useRef(false);
 
   useEffect(() => {
-    if (hasProcessed.current) return;
-    hasProcessed.current = true;
+    if (hasProcessedRef.current) return;
+    hasProcessedRef.current = true;
 
     const dataEl = document.getElementById(SSG_DATA_ID);
     if (!dataEl) return;

@@ -25,7 +25,7 @@ export function useViewTransitionNavigate() {
       const transitionType = getTransitionType(to);
 
       // Check if View Transitions API is supported
-      if (!document.startViewTransition) {
+      if (!('startViewTransition' in document)) {
         void navigate(to, {state});
         window.scrollTo(0, 0);
         return;

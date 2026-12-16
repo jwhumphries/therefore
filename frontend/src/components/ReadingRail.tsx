@@ -72,6 +72,7 @@ export function ReadingRail() {
           {displaySeries.map((series, index) => (
             <li key={series.series}>
               <button
+                type="button"
                 onClick={() => handleSeriesClick(series.series)}
                 className="flex gap-3 w-full text-left group"
               >
@@ -123,6 +124,7 @@ export function ReadingRail() {
       {/* Link to all series */}
       {data && data.length > displaySeries.length && (
         <button
+          type="button"
           onClick={() => navigate('/series')}
           className="mt-4 text-xs text-muted hover:text-accent transition-colors"
         >
@@ -158,6 +160,7 @@ export function ReadingRailMobile({className = ''}: {className?: string}) {
       <div className="flex flex-wrap gap-2">
         {activeSeries.slice(0, 4).map(series => (
           <button
+            type="button"
             key={series.series}
             onClick={() => handleSeriesClick(series.series)}
             className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-surface hover:bg-surface-hover border border-border rounded-full text-sm transition-colors"

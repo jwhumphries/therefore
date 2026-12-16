@@ -15,7 +15,7 @@ function createCitation(text: string, url?: string): HTMLElement {
 }
 
 describe('initCitation', () => {
-  let cleanup: () => void;
+  let cleanup: (() => void) | undefined;
 
   beforeEach(() => {
     resetCitationRegistry();
