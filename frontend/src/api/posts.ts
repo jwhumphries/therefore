@@ -27,6 +27,40 @@ export const postKeys = {
   seriesList: ['series'] as const,
 };
 
+export const HOME_POSTS_LIMIT = 10;
+export const TAG_POSTS_LIMIT = 6;
+
+/** The first page of the posts list, as HomePage queries it. */
+export function homePostsOptions(): PostsQueryOptions {
+  return {limit: HOME_POSTS_LIMIT, offset: 0};
+}
+
+/** A page of a tag's posts, as TagPage queries it; defaults to newest first. */
+export function tagPostsOptions(
+  tag: string | undefined,
+  page = 1,
+  sortBy: PostsQueryOptions['sortBy'] = 'date',
+  sortOrder: PostsQueryOptions['sortOrder'] = 'desc',
+): PostsQueryOptions {
+  return {
+    tag,
+    limit: TAG_POSTS_LIMIT,
+    offset: (page - 1) * TAG_POSTS_LIMIT,
+    sortBy,
+    sortOrder,
+  };
+}
+
+function withPageDefaults(options: PostsQueryOptions): PostsQueryOptions {
+  const {tag, limit = 10, offset = 0, sortBy, sortOrder} = options;
+  return {tag, limit, offset, sortBy, sortOrder};
+}
+
+/** Query key usePaginatedPosts uses for the given options. */
+export function paginatedPostsKey(options: PostsQueryOptions = {}) {
+  return postKeys.paginated(withPageDefaults(options));
+}
+
 export function postsPath(options: PostsQueryOptions = {}): string {
   const params = new URLSearchParams();
   if (options.tag) params.set('tag', options.tag);
@@ -38,16 +72,16 @@ export function postsPath(options: PostsQueryOptions = {}): string {
   return query ? `/api/posts?${query}` : '/api/posts';
 }
 
-export function usePosts(tag?: string) {
+export function usePosts(tag?: string, {enabled = true} = {}) {
   return useQuery<PostsResponse, ApiError>({
     queryKey: postKeys.all(tag),
     queryFn: () => api.get<PostsResponse>(postsPath({tag})),
+    enabled,
   });
 }
 
 export function usePaginatedPosts(options: PostsQueryOptions = {}) {
-  const {tag, limit = 10, offset = 0, sortBy, sortOrder} = options;
-  const resolved = {tag, limit, offset, sortBy, sortOrder};
+  const resolved = withPageDefaults(options);
   return useQuery<PostsResponse, ApiError>({
     queryKey: postKeys.paginated(resolved),
     queryFn: () => api.get<PostsResponse>(postsPath(resolved)),

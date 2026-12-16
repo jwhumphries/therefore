@@ -10,15 +10,15 @@ import {
   Label,
 } from '@heroui/react';
 import type {Key} from 'react-aria-components';
-import {usePaginatedPosts} from '../api/posts';
-import type {PostsQueryOptions} from '../api/types';
+import {
+  TAG_POSTS_LIMIT,
+  tagPostsOptions,
+  usePaginatedPosts,
+} from '../api/posts';
 import {TransitionLink} from '../components/TransitionLink';
 import {TagLink} from '../components/TagLink';
 import {useViewTransitionNavigate} from '../hooks/useViewTransition';
 import {usePageMeta} from '../hooks/usePageMeta';
-import {useSSGData} from '../hooks/useSSGData';
-
-const POSTS_PER_PAGE = 6;
 
 // Animation durations in ms
 const ANIMATION_TIMING = {
@@ -202,7 +202,6 @@ function Pagination({currentPage, totalPages, onPageChange}: PaginationProps) {
 }
 
 export function TagPage() {
-  useSSGData(); // Pre-seed query cache from SSG data
   const {tag} = useParams<{tag: string}>();
   usePageMeta(
     tag
@@ -220,18 +219,12 @@ export function TagPage() {
 
   const {sortBy, sortOrder} = parseSortOption(sortOption);
 
-  const queryOptions: PostsQueryOptions = {
-    tag,
-    limit: POSTS_PER_PAGE,
-    offset: (currentPage - 1) * POSTS_PER_PAGE,
-    sortBy,
-    sortOrder,
-  };
-
-  const {data, isLoading, error} = usePaginatedPosts(queryOptions);
+  const {data, isLoading, error} = usePaginatedPosts(
+    tagPostsOptions(tag, currentPage, sortBy, sortOrder),
+  );
   const navigate = useViewTransitionNavigate();
 
-  const totalPages = data ? Math.ceil(data.total / POSTS_PER_PAGE) : 0;
+  const totalPages = data ? Math.ceil(data.total / TAG_POSTS_LIMIT) : 0;
 
   // Generic animation sequence: exit -> state change -> enter -> idle
   const startTransition = useCallback(

@@ -114,7 +114,7 @@ function SeriesCard({
 
 export function SearchModal({isOpen, onOpenChange}: SearchModalProps) {
   const [query, setQuery] = useState('');
-  const {data, isLoading} = usePosts();
+  const {data, isLoading} = usePosts(undefined, {enabled: isOpen});
   const navigate = useViewTransitionNavigate();
 
   // Reset query when closing modal
