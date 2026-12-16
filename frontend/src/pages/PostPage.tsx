@@ -1,7 +1,7 @@
-import {useParams} from 'react-router-dom';
+import {useParams} from 'react-router';
 import {useEffect, useRef} from 'react';
 import {Spinner} from '@heroui/react';
-import {usePost} from '../hooks/api';
+import {usePost} from '../api/posts';
 import {hydrateComponents, cleanupComponents} from '../components/hydration';
 import {initTagLinks} from '../components/hydration/taglink';
 import {TransitionLink} from '../components/TransitionLink';
@@ -92,7 +92,7 @@ export function PostPage() {
   }
 
   if (error) {
-    const isNotFound = error.message === 'Post not found';
+    const isNotFound = error.status === 404;
     return (
       <div className="text-center py-12">
         <h1 className="text-2xl font-display font-bold mb-4">

@@ -1,5 +1,5 @@
 import type {ReactNode, MouseEvent} from 'react';
-import {useLocation} from 'react-router-dom';
+import {useLocation} from 'react-router';
 import {useViewTransitionNavigate} from '../hooks/useViewTransition';
 
 interface TransitionLinkProps {

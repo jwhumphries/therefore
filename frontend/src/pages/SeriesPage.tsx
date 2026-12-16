@@ -1,7 +1,7 @@
 import {useState, useCallback, useEffect} from 'react';
-import {useLocation} from 'react-router-dom';
+import {useLocation} from 'react-router';
 import {Button, Skeleton} from '@heroui/react';
-import {useSeries} from '../hooks/api';
+import {useSeries} from '../api/posts';
 import {SeriesAccordion} from '../components/SeriesAccordion';
 import type {NavigationState} from '../hooks/useViewTransition';
 import {usePageMeta} from '../hooks/usePageMeta';

@@ -1,7 +1,8 @@
 import {useState, useMemo, useCallback, useRef} from 'react';
 import {Modal, Input, Skeleton} from '@heroui/react';
 import Fuse, {type IFuseOptions, type FuseResult} from 'fuse.js';
-import {usePosts, type PostListItem} from '../hooks/api';
+import {usePosts} from '../api/posts';
+import type {PostListItem} from '../api/types';
 import {useViewTransitionNavigate} from '../hooks/useViewTransition';
 
 const FUSE_OPTIONS: IFuseOptions<PostListItem> = {

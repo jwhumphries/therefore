@@ -1,6 +1,6 @@
 import {useRef, useEffect, useState} from 'react';
 import {Card, Chip, Skeleton, ScrollShadow} from '@heroui/react';
-import {usePaginatedPosts} from '../hooks/api';
+import {usePaginatedPosts} from '../api/posts';
 import {TagLink} from '../components/TagLink';
 import {useViewTransitionNavigate} from '../hooks/useViewTransition';
 import {ReadingRail, ReadingRailMobile} from '../components/ReadingRail';

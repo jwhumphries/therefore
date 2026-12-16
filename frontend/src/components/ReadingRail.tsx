@@ -1,5 +1,5 @@
 import {Chip, Skeleton} from '@heroui/react';
-import {useSeries} from '../hooks/api';
+import {useSeries} from '../api/posts';
 import {useViewTransitionNavigate} from '../hooks/useViewTransition';
 
 function RailSkeleton() {

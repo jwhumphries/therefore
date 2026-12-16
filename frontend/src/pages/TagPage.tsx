@@ -1,5 +1,5 @@
 import {useState, useCallback} from 'react';
-import {useParams} from 'react-router-dom';
+import {useParams} from 'react-router';
 import {
   Button,
   Card,
@@ -10,7 +10,8 @@ import {
   Label,
 } from '@heroui/react';
 import type {Key} from 'react-aria-components';
-import {usePaginatedPosts, type PostsQueryOptions} from '../hooks/api';
+import {usePaginatedPosts} from '../api/posts';
+import type {PostsQueryOptions} from '../api/types';
 import {TransitionLink} from '../components/TransitionLink';
 import {TagLink} from '../components/TagLink';
 import {useViewTransitionNavigate} from '../hooks/useViewTransition';
