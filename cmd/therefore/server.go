@@ -1,109 +1,121 @@
 package main
 
 import (
+	"context"
 	"fmt"
 	"io/fs"
 	"log/slog"
 	"net/http"
+	"os"
+	"os/signal"
+	"syscall"
+	"time"
 
-	embeddedcontent "therefore/content"
+	"therefore/internal/config"
 	"therefore/internal/content"
 	"therefore/internal/handlers"
-	"therefore/internal/renderer"
 	"therefore/internal/static"
-	"therefore/internal/views"
+	"therefore/version"
 
 	"github.com/labstack/echo/v5"
 	"github.com/labstack/echo/v5/middleware"
-	"github.com/spf13/afero"
-	"github.com/spf13/cobra"
-	"github.com/spf13/viper"
 )
 
-func runServer(_ *cobra.Command, _ []string) error {
-	port := viper.GetString("port")
-	devMode := viper.GetBool("dev")
+func runServer(ctx context.Context, logger *slog.Logger, cfg config.Config) error {
+	ctx, stop := signal.NotifyContext(ctx, os.Interrupt, syscall.SIGTERM)
+	defer stop()
 
-	// Set dev mode for templates (uses Vite dev server URLs)
-	views.DevMode = devMode
-	if devMode {
-		slog.Info("Development mode enabled - using Vite dev server for assets")
+	store, err := newContentStore()
+	if err != nil {
+		return err
 	}
-
-	// Initialize content store
-	store, err := initContentStore()
+	dist, err := fs.Sub(static.DistFS, "dist")
+	if err != nil {
+		return fmt.Errorf("loading static assets: %w", err)
+	}
+	e, err := newServer(logger, cfg, store, dist)
 	if err != nil {
 		return err
 	}
 
-	e := echo.New()
+	logger.Info("starting server", "addr", cfg.Addr, "version", version.Tag)
+	return echo.StartConfig{
+		Address:         cfg.Addr,
+		HideBanner:      true,
+		HidePort:        true,
+		GracefulTimeout: 10 * time.Second,
+		BeforeServeFunc: func(s *http.Server) error {
+			s.ReadHeaderTimeout = 10 * time.Second
+			return nil
+		},
+	}.Start(ctx, e)
+}
 
-	// Middleware
+// newServer builds Echo with its middleware and the one route table. It has
+// no side effects, so tests build it too.
+func newServer(logger *slog.Logger, cfg config.Config, store content.ContentStore, dist fs.FS) (*echo.Echo, error) {
+	e := echo.NewWithConfig(echo.Config{
+		Logger:           logger,
+		HTTPErrorHandler: handlers.ErrorHandler(logger),
+		IPExtractor:      echo.ExtractIPFromXFFHeader(),
+	})
+
+	spa, err := handlers.NewSPAHandler(dist)
+	if err != nil {
+		return nil, fmt.Errorf("initializing SPA handler: %w", err)
+	}
+
 	e.Use(middleware.Recover())
 	e.Use(middleware.RequestID())
-	e.Use(middleware.RequestLogger())
+	e.Use(requestLogger(logger))
 	e.Use(middleware.Gzip())
 	e.Use(middleware.Secure())
 
-	// Initialize API handler
-	apiHandler := handlers.NewAPIHandler(store)
-
-	// Health check
 	e.GET("/healthz", healthHandler)
 
-	// API routes
-	api := e.Group("/api")
-	api.GET("/posts", apiHandler.ListPosts)
-	api.GET("/posts/:slug", apiHandler.GetPost)
-	api.GET("/tags", apiHandler.ListTags)
-	api.GET("/series", apiHandler.ListSeries)
+	api := handlers.NewAPIHandler(store)
+	apiGroup := e.Group("/api")
+	apiGroup.GET("/posts", api.ListPosts)
+	apiGroup.GET("/posts/:slug", api.GetPost)
+	apiGroup.GET("/tags", api.ListTags)
+	apiGroup.GET("/series", api.ListSeries)
+	apiGroup.RouteNotFound("/*", func(*echo.Context) error { return echo.ErrNotFound })
 
 	// Post bundle assets (images, etc.)
-	e.GET("/posts/:slug/:filename", apiHandler.GetPostAsset)
+	e.GET("/posts/:slug/:filename", api.GetPostAsset)
 
-	// SEO
-	baseURL := viper.GetString("base_url")
-	e.GET("/robots.txt", handlers.RobotsTxtHandler(baseURL))
-	e.GET("/sitemap.xml", handlers.SitemapHandler(store, baseURL))
+	e.GET("/robots.txt", handlers.RobotsTxtHandler(cfg.BaseURL))
+	e.GET("/sitemap.xml", handlers.SitemapHandler(store, cfg.BaseURL))
 
-	// Serve embedded frontend SPA
-	distFS, err := fs.Sub(static.DistFS, "dist")
-	if err != nil {
-		return fmt.Errorf("loading static assets: %w", err)
-	}
-
-	spaHandler, err := handlers.NewSPAHandler(distFS)
-	if err != nil {
-		return fmt.Errorf("initializing SPA handler: %w", err)
-	}
-
-	// Static assets route
-	e.GET("/assets/*", spaHandler.ServeAssets())
-
-	// SPA fallback - all other routes serve index.html for client-side routing
-	e.GET("/*", spaHandler.Handler())
-
-	slog.Info("Starting server", "port", port)
-	return e.Start(port)
-}
-
-func initContentStore() (content.ContentStore, error) {
-	// Create afero filesystem from embedded posts
-	postsSubFS, err := fs.Sub(embeddedcontent.PostsFS, "posts")
-	if err != nil {
-		return nil, fmt.Errorf("loading embedded posts: %w", err)
-	}
-
-	afs := afero.FromIOFS{FS: postsSubFS}
-
-	// Create renderer with shortcode support
-	r := renderer.New(views.ShortcodeRenderers())
-
-	return content.NewEmbeddedStore(afs, r)
+	e.GET("/assets/*", spa.ServeAssets())
+	// SPA fallback: pre-rendered SSG pages, then index.html for client-side routing.
+	e.GET("/*", spa.Handler())
+	return e, nil
 }
 
 func healthHandler(c *echo.Context) error {
-	return c.JSON(http.StatusOK, map[string]string{
-		"status": "ok",
-	})
+	return c.JSON(http.StatusOK, map[string]string{"status": "ok"})
+}
+
+func requestLogger(logger *slog.Logger) echo.MiddlewareFunc {
+	return func(next echo.HandlerFunc) echo.HandlerFunc {
+		return func(c *echo.Context) error {
+			req := c.Request()
+			if req.URL.Path == "/healthz" {
+				return next(c)
+			}
+			// Snapshot before next: the SPA fallback may rewrite the path.
+			method, path, start := req.Method, req.URL.Path, time.Now()
+			err := next(c)
+			_, status := echo.ResolveResponseStatus(c.Response(), err)
+			logger.Info("request",
+				"method", method,
+				"path", path,
+				"status", status,
+				"duration", time.Since(start).String(),
+				"requestId", c.Response().Header().Get(echo.HeaderXRequestID),
+			)
+			return err
+		}
+	}
 }

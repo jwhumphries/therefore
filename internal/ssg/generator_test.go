@@ -1,21 +1,20 @@
 package ssg
 
 import (
-	"os"
-	"path/filepath"
+	"io/fs"
+	"log/slog"
+	"slices"
+	"strings"
 	"testing"
+
+	"therefore/internal/content"
+	"therefore/internal/renderer"
+	"therefore/internal/views"
+
+	"github.com/spf13/afero"
 )
 
-func TestParseViteAssets(t *testing.T) {
-	// Create a temporary directory
-	tempDir, err := os.MkdirTemp("", "ssg-test")
-	if err != nil {
-		t.Fatalf("failed to create temp dir: %v", err)
-	}
-	defer os.RemoveAll(tempDir)
-
-	// Create a dummy index.html
-	htmlContent := `<!DOCTYPE html>
+const viteIndex = `<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8">
@@ -27,59 +26,108 @@ func TestParseViteAssets(t *testing.T) {
 </body>
 </html>`
 
-	if err := os.WriteFile(filepath.Join(tempDir, "index.html"), []byte(htmlContent), 0644); err != nil {
-		t.Fatalf("failed to write index.html: %v", err)
+func writeFile(tb testing.TB, fsys afero.Fs, path, data string) {
+	tb.Helper()
+	if err := afero.WriteFile(fsys, path, []byte(data), 0o644); err != nil {
+		tb.Fatalf("write %s: %v", path, err)
 	}
+}
 
-	// Create generator
-	g := New(nil, "http://example.com", tempDir)
+func TestParseViteAssets(t *testing.T) {
+	fsys := afero.NewMemMapFs()
+	writeFile(t, fsys, "/dist/index.html", viteIndex)
+	g := New(fsys, slog.New(slog.DiscardHandler), nil, "http://example.com", "/dist")
 
-	// Parse assets
 	if err := g.parseViteAssets(); err != nil {
 		t.Fatalf("parseViteAssets failed: %v", err)
 	}
 
-	// Verify CSS
-	if len(g.cssLinks) != 1 {
-		t.Errorf("expected 1 CSS link, got %d", len(g.cssLinks))
-	} else if g.cssLinks[0] != "/assets/index-C8lXkOQ0.css" {
-		t.Errorf("expected CSS link /assets/index-C8lXkOQ0.css, got %s", g.cssLinks[0])
+	if !slices.Equal(g.cssLinks, []string{"/assets/index-C8lXkOQ0.css"}) {
+		t.Errorf("cssLinks = %v, want [/assets/index-C8lXkOQ0.css]", g.cssLinks)
+	}
+	if g.jsEntry != "/assets/index-D8lXkOQ0.js" {
+		t.Errorf("jsEntry = %s, want /assets/index-D8lXkOQ0.js", g.jsEntry)
+	}
+}
+
+func TestGenerateWithoutViteBuildFails(t *testing.T) {
+	g := New(afero.NewMemMapFs(), slog.New(slog.DiscardHandler), nil, "http://example.com", "/dist")
+
+	if err := g.Generate(t.Context()); err == nil || !strings.Contains(err.Error(), "index.html") {
+		t.Fatalf("Generate error = %v, want a missing index.html error", err)
+	}
+}
+
+func TestGenerate(t *testing.T) {
+	posts := afero.NewMemMapFs()
+	writeFile(t, posts, "hello.md", `---
+title: Hello World
+slug: hello
+summary: A first post.
+publishDate: 2024-01-02T00:00:00Z
+tags:
+  - ethics
+series: Basics
+---
+Some *markdown* body.`)
+	store, err := content.NewEmbeddedStore(posts, renderer.New(views.ShortcodeRenderers()))
+	if err != nil {
+		t.Fatalf("NewEmbeddedStore: %v", err)
 	}
 
-	// Verify JS
-	if g.jsEntry != "/assets/index-D8lXkOQ0.js" {
-		t.Errorf("expected JS entry /assets/index-D8lXkOQ0.js, got %s", g.jsEntry)
+	fsys := afero.NewMemMapFs()
+	writeFile(t, fsys, "/dist/index.html", viteIndex)
+	g := New(fsys, slog.New(slog.DiscardHandler), store, "https://example.com/", "/dist")
+
+	if err := g.Generate(t.Context()); err != nil {
+		t.Fatalf("Generate: %v", err)
+	}
+
+	var got []string
+	if err := afero.Walk(fsys, "/dist", func(path string, info fs.FileInfo, err error) error {
+		if err == nil && !info.IsDir() {
+			got = append(got, path)
+		}
+		return err
+	}); err != nil {
+		t.Fatal(err)
+	}
+	want := []string{
+		"/dist/about/index.html",
+		"/dist/index.html",
+		"/dist/posts/hello.html",
+		"/dist/posts/index.html",
+		"/dist/series/index.html",
+		"/dist/tags/ethics.html",
+		"/dist/tags/index.html",
+	}
+	if !slices.Equal(got, want) {
+		t.Fatalf("generated files = %v, want %v", got, want)
+	}
+
+	page, err := afero.ReadFile(fsys, "/dist/posts/hello.html")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, s := range []string{
+		"Hello World — Therefore",
+		`href="https://example.com/posts/hello"`,
+		"/assets/index-C8lXkOQ0.css",
+		"/assets/index-D8lXkOQ0.js",
+		"<em>markdown</em>",
+	} {
+		if !strings.Contains(string(page), s) {
+			t.Errorf("posts/hello.html lacks %q", s)
+		}
 	}
 }
 
 func BenchmarkParseViteAssets(b *testing.B) {
-	// Create a temporary directory
-	tempDir, err := os.MkdirTemp("", "ssg-bench")
-	if err != nil {
-		b.Fatalf("failed to create temp dir: %v", err)
-	}
-	defer os.RemoveAll(tempDir)
+	fsys := afero.NewMemMapFs()
+	writeFile(b, fsys, "/dist/index.html", viteIndex)
 
-	// Create a dummy index.html
-	htmlContent := `<!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="UTF-8">
-  <title>Test App</title>
-  <script type="module" crossorigin src="/assets/index-D8lXkOQ0.js"></script>
-  <link rel="stylesheet" crossorigin href="/assets/index-C8lXkOQ0.css">
-</head>
-<body>
-</body>
-</html>`
-
-	if err := os.WriteFile(filepath.Join(tempDir, "index.html"), []byte(htmlContent), 0644); err != nil {
-		b.Fatalf("failed to write index.html: %v", err)
-	}
-
-	b.ResetTimer()
-	for i := 0; i < b.N; i++ {
-		g := New(nil, "http://example.com", tempDir)
+	for b.Loop() {
+		g := New(fsys, slog.New(slog.DiscardHandler), nil, "http://example.com", "/dist")
 		if err := g.parseViteAssets(); err != nil {
 			b.Fatalf("parseViteAssets failed: %v", err)
 		}

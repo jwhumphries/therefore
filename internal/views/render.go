@@ -8,13 +8,11 @@ import (
 	"github.com/a-h/templ"
 )
 
-// DevMode indicates whether the application is running in development mode.
-// When true, templates may use different asset URLs (e.g., Vite dev server).
-var DevMode bool
-
 // RenderToString renders a templ component to a string.
-func RenderToString(component templ.Component) string {
+func RenderToString(ctx context.Context, component templ.Component) (string, error) {
 	var buf bytes.Buffer
-	_ = component.Render(context.Background(), &buf)
-	return buf.String()
+	if err := component.Render(ctx, &buf); err != nil {
+		return "", err
+	}
+	return buf.String(), nil
 }

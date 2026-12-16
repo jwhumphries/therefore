@@ -5,7 +5,6 @@ import (
 	"context"
 	"fmt"
 	"log/slog"
-	"os"
 	"path/filepath"
 	"regexp"
 	"slices"
@@ -13,6 +12,8 @@ import (
 
 	"therefore/internal/content"
 	"therefore/internal/views"
+
+	"github.com/spf13/afero"
 )
 
 var (
@@ -24,6 +25,8 @@ var (
 
 // Generator produces static HTML files for SEO.
 type Generator struct {
+	fs      afero.Fs
+	logger  *slog.Logger
 	store   content.ContentStore
 	baseURL string
 	outDir  string
@@ -33,9 +36,12 @@ type Generator struct {
 	jsEntry  string
 }
 
-// New creates a new SSG generator.
-func New(store content.ContentStore, baseURL, outDir string) *Generator {
+// New creates a new SSG generator that reads Vite's index.html from outDir
+// and writes the pages beside it, both through fsys.
+func New(fsys afero.Fs, logger *slog.Logger, store content.ContentStore, baseURL, outDir string) *Generator {
 	return &Generator{
+		fs:      fsys,
+		logger:  logger,
 		store:   store,
 		baseURL: strings.TrimRight(baseURL, "/"),
 		outDir:  outDir,
@@ -49,7 +55,7 @@ func (g *Generator) Generate(ctx context.Context) error {
 		return fmt.Errorf("parsing vite assets: %w", err)
 	}
 
-	slog.Info("Starting SSG generation", "outDir", g.outDir, "baseURL", g.baseURL)
+	g.logger.Info("starting ssg generation", "outDir", g.outDir, "baseUrl", g.baseURL)
 
 	// Generate splash page
 	if err := g.generateSplashPage(ctx); err != nil {
@@ -81,14 +87,14 @@ func (g *Generator) Generate(ctx context.Context) error {
 		return fmt.Errorf("generating about page: %w", err)
 	}
 
-	slog.Info("SSG generation complete")
+	g.logger.Info("ssg generation complete")
 	return nil
 }
 
 // parseViteAssets reads the Vite-built index.html to extract CSS and JS references.
 func (g *Generator) parseViteAssets() error {
 	indexPath := filepath.Join(g.outDir, "index.html")
-	data, err := os.ReadFile(indexPath)
+	data, err := afero.ReadFile(g.fs, indexPath)
 	if err != nil {
 		return fmt.Errorf("reading index.html: %w", err)
 	}
@@ -125,11 +131,11 @@ func (g *Generator) parseViteAssets() error {
 		}
 	}
 
-	slog.Debug("Parsed Vite assets", "css", g.cssLinks, "js", g.jsEntry)
+	g.logger.Debug("parsed vite assets", "css", g.cssLinks, "js", g.jsEntry)
 	return nil
 }
 
-func (g *Generator) generateSplashPage(_ context.Context) error {
+func (g *Generator) generateSplashPage(ctx context.Context) error {
 	pageData := views.SSGPageData{
 		Title:       "Therefore",
 		Description: "A blog exploring ideas at the intersection of philosophy and theology.",
@@ -142,7 +148,7 @@ func (g *Generator) generateSplashPage(_ context.Context) error {
 	}
 
 	// Splash page replaces the default index.html
-	return g.writePage("index.html", pageData)
+	return g.writePage(ctx, "index.html", pageData)
 }
 
 func (g *Generator) generateHomePage(ctx context.Context) error {
@@ -156,7 +162,7 @@ func (g *Generator) generateHomePage(ctx context.Context) error {
 		Description: "Browse the latest posts on Therefore.",
 		URL:         g.baseURL + "/posts",
 		OGType:      "website",
-		PageContent: views.SSGLayout(views.SSGHomePage(posts)),
+		PageContent: views.SSGLayout(views.SSGHomePage(posts)), //nolint:contextcheck // templ gets ctx at Render; the generated closure reads it from its input
 		SSGData: map[string]any{
 			"posts": postsToJSON(posts),
 			"total": len(posts),
@@ -166,7 +172,7 @@ func (g *Generator) generateHomePage(ctx context.Context) error {
 		BaseURL:  g.baseURL,
 	}
 
-	return g.writePage("posts/index.html", pageData)
+	return g.writePage(ctx, "posts/index.html", pageData)
 }
 
 func (g *Generator) generatePostPages(ctx context.Context) error {
@@ -181,13 +187,15 @@ func (g *Generator) generatePostPages(ctx context.Context) error {
 		}
 	}
 
-	slog.Info("Generated post pages", "count", len(posts))
+	g.logger.Info("generated post pages", "count", len(posts))
 	return nil
 }
 
-func (g *Generator) generatePostPage(_ context.Context, post *content.Post) error {
-	// Render article HTML
-	articleHTML := views.RenderToString(views.Article(post, post.HTMLContent))
+func (g *Generator) generatePostPage(ctx context.Context, post *content.Post) error {
+	articleHTML, err := views.RenderToString(ctx, views.Article(post, post.HTMLContent)) //nolint:contextcheck // templ gets ctx at Render; the generated closure reads it from its input
+	if err != nil {
+		return fmt.Errorf("rendering article: %w", err)
+	}
 
 	pageData := views.SSGPageData{
 		Title:       post.Meta.Title + " — Therefore",
@@ -195,7 +203,7 @@ func (g *Generator) generatePostPage(_ context.Context, post *content.Post) erro
 		URL:         g.baseURL + "/posts/" + post.Meta.Slug,
 		OGType:      "article",
 		PublishedAt: post.Meta.PublishDate.Format("2006-01-02T15:04:05Z07:00"),
-		PageContent: views.SSGLayout(views.SSGPostPage(post, articleHTML)),
+		PageContent: views.SSGLayout(views.SSGPostPage(post, articleHTML)), //nolint:contextcheck // templ gets ctx at Render; the generated closure reads it from its input
 		SSGData: map[string]any{
 			"post": postToJSON(post),
 		},
@@ -204,7 +212,7 @@ func (g *Generator) generatePostPage(_ context.Context, post *content.Post) erro
 		BaseURL:  g.baseURL,
 	}
 
-	return g.writePage(fmt.Sprintf("posts/%s.html", post.Meta.Slug), pageData)
+	return g.writePage(ctx, fmt.Sprintf("posts/%s.html", post.Meta.Slug), pageData)
 }
 
 func (g *Generator) generateTagsPages(ctx context.Context) error {
@@ -219,13 +227,13 @@ func (g *Generator) generateTagsPages(ctx context.Context) error {
 		Description: "Browse all tags on Therefore.",
 		URL:         g.baseURL + "/tags",
 		OGType:      "website",
-		PageContent: views.SSGLayout(views.SSGTagsPage(tags)),
+		PageContent: views.SSGLayout(views.SSGTagsPage(tags)), //nolint:contextcheck // templ gets ctx at Render; the generated closure reads it from its input
 		CSSLinks:    g.cssLinks,
 		JSEntry:     g.jsEntry,
 		BaseURL:     g.baseURL,
 	}
 
-	if err := g.writePage("tags/index.html", pageData); err != nil {
+	if err := g.writePage(ctx, "tags/index.html", pageData); err != nil {
 		return err
 	}
 
@@ -236,7 +244,7 @@ func (g *Generator) generateTagsPages(ctx context.Context) error {
 		}
 	}
 
-	slog.Info("Generated tag pages", "count", len(tags)+1)
+	g.logger.Info("generated tag pages", "count", len(tags)+1)
 	return nil
 }
 
@@ -251,7 +259,7 @@ func (g *Generator) generateTagPage(ctx context.Context, tag string) error {
 		Description: fmt.Sprintf("All posts tagged \"%s\" on Therefore.", tag),
 		URL:         g.baseURL + "/tags/" + tag,
 		OGType:      "website",
-		PageContent: views.SSGLayout(views.SSGTagPage(tag, posts, total)),
+		PageContent: views.SSGLayout(views.SSGTagPage(tag, posts, total)), //nolint:contextcheck // templ gets ctx at Render; the generated closure reads it from its input
 		SSGData: map[string]any{
 			"posts": postsToJSON(posts),
 			"total": total,
@@ -262,7 +270,7 @@ func (g *Generator) generateTagPage(ctx context.Context, tag string) error {
 		BaseURL:  g.baseURL,
 	}
 
-	return g.writePage(fmt.Sprintf("tags/%s.html", tag), pageData)
+	return g.writePage(ctx, fmt.Sprintf("tags/%s.html", tag), pageData)
 }
 
 func (g *Generator) generateSeriesPage(ctx context.Context) error {
@@ -276,53 +284,56 @@ func (g *Generator) generateSeriesPage(ctx context.Context) error {
 		Description: "Browse all series on Therefore.",
 		URL:         g.baseURL + "/series",
 		OGType:      "website",
-		PageContent: views.SSGLayout(views.SSGSeriesPage(series)),
+		PageContent: views.SSGLayout(views.SSGSeriesPage(series)), //nolint:contextcheck // templ gets ctx at Render; the generated closure reads it from its input
 		CSSLinks:    g.cssLinks,
 		JSEntry:     g.jsEntry,
 		BaseURL:     g.baseURL,
 	}
 
-	if err := g.writePage("series/index.html", pageData); err != nil {
+	if err := g.writePage(ctx, "series/index.html", pageData); err != nil {
 		return err
 	}
 
-	slog.Info("Generated series page")
+	g.logger.Info("generated series page")
 	return nil
 }
 
-func (g *Generator) generateAboutPage(_ context.Context) error {
+func (g *Generator) generateAboutPage(ctx context.Context) error {
 	pageData := views.SSGPageData{
 		Title:       "About — Therefore",
 		Description: "About Therefore — a blog exploring philosophy and theology.",
 		URL:         g.baseURL + "/about",
 		OGType:      "website",
-		PageContent: views.SSGLayout(views.SSGAboutPage()),
+		PageContent: views.SSGLayout(views.SSGAboutPage()), //nolint:contextcheck // templ gets ctx at Render; the generated closure reads it from its input
 		CSSLinks:    g.cssLinks,
 		JSEntry:     g.jsEntry,
 		BaseURL:     g.baseURL,
 	}
 
-	return g.writePage("about/index.html", pageData)
+	return g.writePage(ctx, "about/index.html", pageData)
 }
 
-func (g *Generator) writePage(relPath string, data views.SSGPageData) error {
+func (g *Generator) writePage(ctx context.Context, relPath string, data views.SSGPageData) error {
 	fullPath := filepath.Join(g.outDir, relPath)
 
 	// Ensure directory exists
 	dir := filepath.Dir(fullPath)
-	if err := os.MkdirAll(dir, 0755); err != nil {
+	if err := g.fs.MkdirAll(dir, 0o755); err != nil {
 		return fmt.Errorf("creating directory: %w", err)
 	}
 
 	// Render page
-	html := views.RenderToString(views.SSGPage(data))
+	html, err := views.RenderToString(ctx, views.SSGPage(data)) //nolint:contextcheck // templ gets ctx at Render; the generated closure reads it from its input
+	if err != nil {
+		return fmt.Errorf("rendering page: %w", err)
+	}
 
 	// Write file
-	if err := os.WriteFile(fullPath, []byte(html), 0644); err != nil {
+	if err := afero.WriteFile(g.fs, fullPath, []byte(html), 0o644); err != nil {
 		return fmt.Errorf("writing file: %w", err)
 	}
 
-	slog.Debug("Generated page", "path", relPath)
+	g.logger.Debug("generated page", "path", relPath)
 	return nil
 }
 
