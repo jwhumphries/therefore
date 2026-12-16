@@ -28,7 +28,7 @@ function extractHeadings(container: HTMLElement | null): Heading[] {
   headingElements.forEach(el => {
     extracted.push({
       id: el.id,
-      text: el.textContent ?? '',
+      text: el.textContent,
       level: parseInt(el.tagName.charAt(1), 10),
     });
   });
@@ -44,15 +44,15 @@ function getHeaderHeight(): number {
   const value = getComputedStyle(root).getPropertyValue('--header-height');
   if (value) {
     // Parse rem value (e.g., "4rem" -> 64)
-    const match = value.match(/^([\d.]+)rem$/);
-    if (match) {
+    const rem = /^([\d.]+)rem$/.exec(value)?.[1];
+    if (rem) {
       const fontSize = parseFloat(getComputedStyle(root).fontSize);
-      return parseFloat(match[1]) * fontSize;
+      return parseFloat(rem) * fontSize;
     }
     // Parse px value
-    const pxMatch = value.match(/^([\d.]+)px$/);
-    if (pxMatch) {
-      return parseFloat(pxMatch[1]);
+    const px = /^([\d.]+)px$/.exec(value)?.[1];
+    if (px) {
+      return parseFloat(px);
     }
   }
   return 64; // Default fallback
@@ -98,9 +98,10 @@ export function useScrollspy({
     sectionsRef.current = [...headingElements].reverse();
 
     // Set initial active heading (only once)
-    if (extracted.length > 0 && !initializedRef.current) {
+    const first = extracted[0];
+    if (first && !initializedRef.current) {
       initializedRef.current = true;
-      setActiveId(extracted[0].id);
+      setActiveId(first.id);
     }
   }, [containerRef]);
 
@@ -141,7 +142,7 @@ export function useScrollspy({
       return rect.top < horizonRef.current;
     });
 
-    return current || firstSection;
+    return current ?? firstSection;
   }, []);
 
   // Update active section on scroll

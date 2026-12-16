@@ -8,10 +8,10 @@ import (
 	"strconv"
 	"strings"
 
-	"therefore/internal/content"
-	"therefore/internal/views"
-
 	"github.com/labstack/echo/v5"
+
+	"github.com/jwhumphries/therefore/internal/content"
+	"github.com/jwhumphries/therefore/internal/views"
 )
 
 // APIHandler handles JSON API requests.
@@ -106,19 +106,22 @@ func (h *APIHandler) ListPosts(c *echo.Context) error {
 
 	posts, total, err := h.store.ListPosts(c.Request().Context(), opts)
 	if err != nil {
-		return echo.NewHTTPError(http.StatusInternalServerError, "failed to list posts")
+		return echo.NewHTTPError(http.StatusInternalServerError, "failed to list posts").Wrap(err)
 	}
 
+	return c.JSON(http.StatusOK, NewListPostsResponse(posts, total))
+}
+
+// NewListPostsResponse builds the body of GET /api/posts.
+func NewListPostsResponse(posts []*content.Post, total int) ListPostsResponse {
 	resp := ListPostsResponse{
 		Posts: make([]PostResponse, 0, len(posts)),
 		Total: total,
 	}
-
 	for _, post := range posts {
-		resp.Posts = append(resp.Posts, postToResponse(post, false, true))
+		resp.Posts = append(resp.Posts, postToResponse(post, true))
 	}
-
-	return c.JSON(http.StatusOK, resp)
+	return resp
 }
 
 // GetPost returns a single post as JSON.
@@ -129,19 +132,36 @@ func (h *APIHandler) GetPost(c *echo.Context) error {
 		if errors.Is(err, content.ErrPostNotFound) {
 			return echo.NewHTTPError(http.StatusNotFound, "post not found")
 		}
-		return echo.NewHTTPError(http.StatusInternalServerError, "failed to get post")
+		return echo.NewHTTPError(http.StatusInternalServerError, "failed to get post").Wrap(err)
 	}
 
-	return c.JSON(http.StatusOK, postToResponse(post, true, false))
+	html, err := views.RenderToString(c.Request().Context(), views.Article(post, post.HTMLContent))
+	if err != nil {
+		return echo.NewHTTPError(http.StatusInternalServerError, "failed to render post").Wrap(err)
+	}
+	return c.JSON(http.StatusOK, NewPostResponse(post, html))
+}
+
+// NewPostResponse builds the body of GET /api/posts/:slug from the post and
+// its markdown rendered inside the Article template.
+func NewPostResponse(post *content.Post, articleHTML string) PostResponse {
+	resp := postToResponse(post, false)
+	resp.HTMLContent = articleHTML
+	return resp
 }
 
 // ListTags returns a JSON list of tags with counts.
 func (h *APIHandler) ListTags(c *echo.Context) error {
 	tags, err := h.store.GetTags(c.Request().Context())
 	if err != nil {
-		return echo.NewHTTPError(http.StatusInternalServerError, "failed to get tags")
+		return echo.NewHTTPError(http.StatusInternalServerError, "failed to get tags").Wrap(err)
 	}
 
+	return c.JSON(http.StatusOK, NewTagsResponse(tags))
+}
+
+// NewTagsResponse builds the body of GET /api/tags.
+func NewTagsResponse(tags []content.TagCount) []TagResponse {
 	resp := make([]TagResponse, 0, len(tags))
 	for _, tag := range tags {
 		resp = append(resp, TagResponse{
@@ -149,17 +169,21 @@ func (h *APIHandler) ListTags(c *echo.Context) error {
 			Count: tag.Count,
 		})
 	}
-
-	return c.JSON(http.StatusOK, resp)
+	return resp
 }
 
 // ListSeries returns a JSON list of series with counts.
 func (h *APIHandler) ListSeries(c *echo.Context) error {
 	series, err := h.store.GetSeries(c.Request().Context())
 	if err != nil {
-		return echo.NewHTTPError(http.StatusInternalServerError, "failed to get series")
+		return echo.NewHTTPError(http.StatusInternalServerError, "failed to get series").Wrap(err)
 	}
 
+	return c.JSON(http.StatusOK, NewSeriesResponse(series))
+}
+
+// NewSeriesResponse builds the body of GET /api/series.
+func NewSeriesResponse(series []content.SeriesCount) []SeriesResponse {
 	resp := make([]SeriesResponse, 0, len(series))
 	for _, s := range series {
 		resp = append(resp, SeriesResponse{
@@ -169,8 +193,7 @@ func (h *APIHandler) ListSeries(c *echo.Context) error {
 			HasRecentPosts: s.HasRecentPosts,
 		})
 	}
-
-	return c.JSON(http.StatusOK, resp)
+	return resp
 }
 
 // GetPostAsset serves a static asset from a post's bundle directory.
@@ -254,7 +277,7 @@ func extractSearchContent(htmlContent string, maxLen int) string {
 	return text
 }
 
-func postToResponse(post *content.Post, includeContent bool, includeSearchContent bool) PostResponse {
+func postToResponse(post *content.Post, includeSearchContent bool) PostResponse {
 	resp := PostResponse{
 		Slug:        post.Meta.Slug,
 		Title:       post.Meta.Title,
@@ -277,11 +300,6 @@ func postToResponse(post *content.Post, includeContent bool, includeSearchConten
 	if includeSearchContent {
 		// Extract plain text from HTML for search indexing (800 chars max)
 		resp.SearchContent = extractSearchContent(post.HTMLContent, 800)
-	}
-
-	if includeContent {
-		// Wrap the rendered markdown with the Article template
-		resp.HTMLContent = views.RenderToString(views.Article(post, post.HTMLContent))
 	}
 	return resp
 }

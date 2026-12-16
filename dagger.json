@@ -1,8 +1,17 @@
 {
   "name": "therefore",
-  "engineVersion": "v0.19.11",
-  "sdk": {
-    "source": "go"
-  },
-  "source": ".dagger"
+  "engineVersion": "v0.21.12",
+  "toolchains": [
+    {
+      "name": "app-base",
+      "source": "github.com/jwhumphries/app-base/dagger@v0.3.1",
+      "pin": "e612ba2d43e0205735961a8ce44e3c5129ad390c",
+      "customizations": [
+        {"argument": "appName", "default": "therefore"},
+        {"argument": "templ", "default": "true"},
+        {"argument": "goInclude", "default": "content/**"},
+        {"argument": "hook", "default": "go,run,./cmd/therefore,ssg,--base-url,https://faith.john-humphries.com"}
+      ]
+    }
+  ]
 }

@@ -1,27 +1,45 @@
+# task dev: Vite on http://localhost:8080 proxies /api, /healthz, post bundle
+# assets, robots.txt and sitemap.xml to the Go server, which air rebuilds
+# (templ generate + go build) on every .go, .templ or post .md change.
+name: therefore
+
 services:
-  dev:
-    build:
-      context: .
-      dockerfile: Dockerfile
-      target: dev
-    ports:
-      - "8080:8080"   # Go backend
-      - "3000:3000"   # Vite dev server
+  app:
+    image: ghcr.io/jwhumphries/app-base-dev:latest@sha256:918e67f13995bac48e443d04d01a3b7a8d9260dcd5cf16101fa670a624f1568f
+    working_dir: /app
+    command: air -c .air.toml
+    environment:
+      THEREFORE_LOG_LEVEL: debug
     volumes:
       - .:/app
-      - go-mod-cache:/go/pkg/mod
-      - go-build-cache:/go-build-cache
-      - bun-cache:/root/.bun
+      - go-mod:/cache/go-mod
+      - go-build:/cache/go-build
+    expose:
+      - "8080"
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost:8080/healthz"]
+      interval: 5s
+      start_period: 10m
+      start_interval: 2s
+
+  vite:
+    image: ghcr.io/jwhumphries/app-base-dev:latest@sha256:918e67f13995bac48e443d04d01a3b7a8d9260dcd5cf16101fa670a624f1568f
+    working_dir: /app/frontend
+    command: sh -c "bun install --frozen-lockfile && exec bun --bun vite"
+    volumes:
+      - .:/app
+      - bun-cache:/cache/bun
       - node-modules:/app/frontend/node_modules
-    environment:
-      - THEREFORE_PORT=:8080
-      - THEREFORE_LOG_LEVEL=debug
-      - THEREFORE_DEV=true
-    stdin_open: true
-    tty: true
+    ports:
+      - "8080:5173"
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost:5173/"]
+      interval: 5s
+      start_period: 10m
+      start_interval: 2s
 
 volumes:
-  go-mod-cache:
-  go-build-cache:
+  go-mod:
+  go-build:
   bun-cache:
   node-modules:

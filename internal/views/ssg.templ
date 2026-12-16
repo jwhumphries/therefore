@@ -1,7 +1,6 @@
 package views
 
 import (
-	"encoding/json"
 	"fmt"
 	"time"
 )
@@ -17,7 +16,7 @@ type SSGPageData struct {
 
 	// Content
 	PageContent templ.Component
-	SSGData     any // Will be serialized to JSON for query cache pre-seeding
+	SSGData     any // JSON-encoded into #__SSG_DATA__ to seed the query cache
 
 	// Assets (injected from Vite manifest)
 	CSSLinks []string
@@ -73,7 +72,7 @@ templ SSGPage(data SSGPageData) {
 			</div>
 			<!-- SSG Data for TanStack Query cache pre-seeding -->
 			if data.SSGData != nil {
-				@ssgDataScript(data.SSGData)
+				@templ.JSONScript("__SSG_DATA__", data.SSGData)
 			}
 			<!-- Vite JS entry -->
 			if data.JSEntry != "" {
@@ -88,20 +87,6 @@ func ogType(t string) string {
 		return "website"
 	}
 	return t
-}
-
-templ ssgDataScript(data any) {
-	<script id="__SSG_DATA__" type="application/json">
-		@templ.Raw(mustMarshalJSON(data))
-	</script>
-}
-
-func mustMarshalJSON(data any) string {
-	bytes, err := json.Marshal(data)
-	if err != nil {
-		return "{}"
-	}
-	return string(bytes)
 }
 
 // SSGLayout renders the site layout shell (header, nav, main, footer).

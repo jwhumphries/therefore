@@ -1,10 +1,15 @@
-// Package static embeds the compiled frontend assets for distribution.
+// Package static embeds the built frontend.
 package static
 
-import "embed"
+import (
+	"embed"
+	"io/fs"
+)
 
-// DistFS embeds the frontend build output.
-// The dist directory is created by running `bun run build` in the frontend directory.
-//
-//go:embed dist/*
-var DistFS embed.FS
+//go:embed all:dist
+var dist embed.FS
+
+// Dist returns the Vite build rooted at dist/.
+func Dist() (fs.FS, error) {
+	return fs.Sub(dist, "dist")
+}

@@ -1,70 +1,30 @@
+import {QueryClientProvider} from '@tanstack/react-query';
 import {StrictMode} from 'react';
-import {createRoot, hydrateRoot} from 'react-dom/client';
-import {BrowserRouter, Routes, Route} from 'react-router-dom';
-import {QueryClient, QueryClientProvider} from '@tanstack/react-query';
-
-import './index.css';
-import {Layout} from './components/Layout';
+import {createRoot} from 'react-dom/client';
+import {BrowserRouter} from 'react-router';
+import {createQueryClient} from './api/queryClient';
+import {seedQueryCache, takeSSGData} from './api/ssgData';
+import {App} from './App';
 import {ErrorBoundary} from './components/ErrorBoundary';
-import {
-  SplashPage,
-  HomePage,
-  PostPage,
-  TagsPage,
-  TagPage,
-  AboutPage,
-  SeriesPage,
-} from './pages';
+import './index.css';
 
-const queryClient = new QueryClient({
-  defaultOptions: {
-    queries: {
-      staleTime: 5 * 60 * 1000, // 5 minutes
-      retry: 1,
-    },
-  },
-});
+const queryClient = createQueryClient();
+const ssgData = takeSSGData();
+if (ssgData) seedQueryCache(queryClient, ssgData);
 
-function App() {
-  return (
-    <QueryClientProvider client={queryClient}>
-      <BrowserRouter>
-        <ErrorBoundary>
-          <Routes>
-            {/* Splash page without layout */}
-            <Route path="/" element={<SplashPage />} />
+const root = document.getElementById('root');
+if (!root) throw new Error('index.html has no #root element');
 
-            {/* Main app with layout */}
-            <Route element={<Layout />}>
-              <Route path="/posts" element={<HomePage />} />
-              <Route path="/posts/:slug" element={<PostPage />} />
-              <Route path="/tags" element={<TagsPage />} />
-              <Route path="/tags/:tag" element={<TagPage />} />
-              <Route path="/series" element={<SeriesPage />} />
-              <Route path="/about" element={<AboutPage />} />
-            </Route>
-          </Routes>
-        </ErrorBoundary>
-      </BrowserRouter>
-    </QueryClientProvider>
-  );
-}
-
-const container = document.getElementById('root')!;
-const app = (
+// SSG markup is for crawlers and first paint, not React's markup: render over
+// it rather than hydrate. The seeded cache gives the same content, unfetched.
+createRoot(root).render(
   <StrictMode>
-    <App />
-  </StrictMode>
+    <ErrorBoundary>
+      <QueryClientProvider client={queryClient}>
+        <BrowserRouter>
+          <App />
+        </BrowserRouter>
+      </QueryClientProvider>
+    </ErrorBoundary>
+  </StrictMode>,
 );
-
-// Check if we have pre-rendered SSG content
-// SSG pages have actual content inside #root, not just empty
-const hasSSGContent = container.children.length > 0;
-
-if (hasSSGContent) {
-  // Hydrate onto pre-rendered HTML
-  hydrateRoot(container, app);
-} else {
-  // Client-side render (dev mode or dynamic routes)
-  createRoot(container).render(app);
-}

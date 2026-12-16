@@ -1,5 +1,5 @@
 import {Skeleton} from '@heroui/react';
-import {useTags} from '../hooks/api';
+import {useTags} from '../api/posts';
 import {TagWithCount} from '../components/TagLink';
 import {usePageMeta} from '../hooks/usePageMeta';
 

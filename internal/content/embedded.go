@@ -3,6 +3,7 @@ package content
 import (
 	"bufio"
 	"bytes"
+	"cmp"
 	"context"
 	"errors"
 	"fmt"
@@ -10,15 +11,16 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"sort"
 	"strings"
 	"sync"
 	"time"
 
-	"therefore/internal/renderer"
-
 	"github.com/spf13/afero"
 	"gopkg.in/yaml.v3"
+
+	"github.com/jwhumphries/therefore/internal/renderer"
 )
 
 var (
@@ -285,7 +287,7 @@ func parseFrontmatter(content []byte) (PostMeta, string, error) {
 	for {
 		line, err := reader.ReadString('\n')
 		if errors.Is(err, io.EOF) {
-			return meta, "", fmt.Errorf("unclosed frontmatter")
+			return meta, "", errors.New("unclosed frontmatter")
 		}
 		if err != nil {
 			return meta, "", err
@@ -348,9 +350,7 @@ func (s *EmbeddedStore) buildIndexes() {
 	for _, post := range s.posts {
 		s.sorted = append(s.sorted, post)
 	}
-	sort.Slice(s.sorted, func(i, j int) bool {
-		return s.sorted[i].Meta.PublishDate.After(s.sorted[j].Meta.PublishDate)
-	})
+	slices.SortFunc(s.sorted, newestFirst)
 
 	// Build tag index
 	tagCounts := make(map[string]int)
@@ -385,9 +385,7 @@ func (s *EmbeddedStore) buildIndexes() {
 	// Sort posts within each tag
 	for tag := range s.tagIndex {
 		posts := s.tagIndex[tag]
-		sort.Slice(posts, func(i, j int) bool {
-			return posts[i].Meta.PublishDate.After(posts[j].Meta.PublishDate)
-		})
+		slices.SortFunc(posts, newestFirst)
 	}
 
 	// Build sorted tag counts
@@ -482,22 +480,25 @@ func (s *EmbeddedStore) ListPosts(_ context.Context, opts ListOptions) ([]*Post,
 			sortOrder = SortDesc
 		}
 
-		sort.SliceStable(filtered, func(i, j int) bool {
-			var less bool
+		slices.SortFunc(filtered, func(a, b *Post) int {
+			var c int
 			switch sortBy {
 			case SortByTitle:
-				less = strings.ToLower(filtered[i].Meta.Title) < strings.ToLower(filtered[j].Meta.Title)
+				c = strings.Compare(strings.ToLower(a.Meta.Title), strings.ToLower(b.Meta.Title))
 			case SortByReadingTime:
-				less = filtered[i].Meta.ReadingTime() < filtered[j].Meta.ReadingTime()
+				c = cmp.Compare(a.Meta.ReadingTime(), b.Meta.ReadingTime())
 			case SortByDate:
 				fallthrough
 			default:
-				less = filtered[i].Meta.PublishDate.Before(filtered[j].Meta.PublishDate)
+				c = a.Meta.PublishDate.Compare(b.Meta.PublishDate)
 			}
 			if sortOrder == SortDesc {
-				return !less
+				c = -c
 			}
-			return less
+			if c != 0 {
+				return c
+			}
+			return strings.Compare(a.Meta.Slug, b.Meta.Slug)
 		})
 	}
 
@@ -552,7 +553,7 @@ func (s *EmbeddedStore) GetPostAsset(_ context.Context, slug, filename string) (
 
 	// Prevent directory traversal
 	if strings.Contains(filename, "..") || strings.HasPrefix(filename, "/") {
-		return nil, fmt.Errorf("invalid filename")
+		return nil, errors.New("invalid filename")
 	}
 
 	assetPath := filepath.Join(post.BundleDir, filename)
@@ -566,4 +567,13 @@ func (s *EmbeddedStore) GetPostAsset(_ context.Context, slug, filename string) (
 	defer func() { _ = f.Close() }()
 
 	return io.ReadAll(f)
+}
+
+// newestFirst orders posts by publish date, newest first, then by slug so
+// posts published at the same time keep a stable order.
+func newestFirst(a, b *Post) int {
+	if c := b.Meta.PublishDate.Compare(a.Meta.PublishDate); c != 0 {
+		return c
+	}
+	return strings.Compare(a.Meta.Slug, b.Meta.Slug)
 }

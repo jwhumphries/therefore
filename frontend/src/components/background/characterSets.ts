@@ -2,8 +2,15 @@
  * Ancient script character sets for the animated background
  */
 
+export type NonEmpty<T> = readonly [T, ...T[]];
+
+/** Pick a random element of a non-empty list */
+export function pickRandom<T>(items: NonEmpty<T>): T {
+  return items[Math.floor(Math.random() * items.length)] ?? items[0];
+}
+
 /** Greek alphabet characters */
-export const GREEK_CHARS = [
+export const GREEK_CHARS: NonEmpty<string> = [
   // Uppercase
   'Α',
   'Β',
@@ -57,7 +64,7 @@ export const GREEK_CHARS = [
 ];
 
 /** Hebrew alphabet characters */
-export const HEBREW_CHARS = [
+export const HEBREW_CHARS: NonEmpty<string> = [
   'א',
   'ב',
   'ג',
@@ -89,7 +96,7 @@ export const HEBREW_CHARS = [
 ];
 
 /** Aramaic (Syriac) alphabet characters */
-export const ARAMAIC_CHARS = [
+export const ARAMAIC_CHARS: NonEmpty<string> = [
   'ܐ',
   'ܒ',
   'ܓ',
@@ -128,14 +135,13 @@ export type ScriptType = keyof typeof CHAR_SETS;
 
 /** Get a random character from a specific script */
 export function getRandomChar(scriptType: ScriptType): string {
-  const chars = CHAR_SETS[scriptType];
-  return chars[Math.floor(Math.random() * chars.length)];
+  return pickRandom(CHAR_SETS[scriptType]);
 }
 
 /** Get a random script type */
 export function getRandomScriptType(): ScriptType {
-  const types: ScriptType[] = ['greek', 'hebrew', 'aramaic'];
-  return types[Math.floor(Math.random() * types.length)];
+  const types: NonEmpty<ScriptType> = ['greek', 'hebrew', 'aramaic'];
+  return pickRandom(types);
 }
 
 /** Get a random character from any script */

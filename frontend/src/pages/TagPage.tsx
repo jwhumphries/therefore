@@ -1,5 +1,5 @@
 import {useState, useCallback} from 'react';
-import {useParams} from 'react-router-dom';
+import {useParams} from 'react-router';
 import {
   Button,
   Card,
@@ -10,14 +10,16 @@ import {
   Label,
 } from '@heroui/react';
 import type {Key} from 'react-aria-components';
-import {usePaginatedPosts, type PostsQueryOptions} from '../hooks/api';
+import {
+  TAG_POSTS_LIMIT,
+  tagPostsOptions,
+  usePaginatedPosts,
+} from '../api/posts';
 import {TransitionLink} from '../components/TransitionLink';
 import {TagLink} from '../components/TagLink';
 import {useViewTransitionNavigate} from '../hooks/useViewTransition';
 import {usePageMeta} from '../hooks/usePageMeta';
-import {useSSGData} from '../hooks/useSSGData';
-
-const POSTS_PER_PAGE = 6;
+import {useTimeouts} from '../hooks/useTimeouts';
 
 // Animation durations in ms
 const ANIMATION_TIMING = {
@@ -113,7 +115,7 @@ function Pagination({currentPage, totalPages, onPageChange}: PaginationProps) {
 
   // Generate page numbers to show
   const getPageNumbers = () => {
-    const pages: Array<number | 'ellipsis'> = [];
+    const pages: Array<number | 'ellipsis-start' | 'ellipsis-end'> = [];
     const showEllipsisThreshold = 7;
 
     if (totalPages <= showEllipsisThreshold) {
@@ -126,7 +128,7 @@ function Pagination({currentPage, totalPages, onPageChange}: PaginationProps) {
       pages.push(1);
 
       if (currentPage > 3) {
-        pages.push('ellipsis');
+        pages.push('ellipsis-start');
       }
 
       // Show pages around current
@@ -138,7 +140,7 @@ function Pagination({currentPage, totalPages, onPageChange}: PaginationProps) {
       }
 
       if (currentPage < totalPages - 2) {
-        pages.push('ellipsis');
+        pages.push('ellipsis-end');
       }
 
       // Always show last page
@@ -165,9 +167,9 @@ function Pagination({currentPage, totalPages, onPageChange}: PaginationProps) {
       </Button>
 
       <div className="flex items-center gap-1">
-        {getPageNumbers().map((page, index) =>
-          page === 'ellipsis' ? (
-            <span key={`ellipsis-${index}`} className="px-2 text-muted">
+        {getPageNumbers().map(page =>
+          typeof page === 'string' ? (
+            <span key={page} className="px-2 text-muted">
               ...
             </span>
           ) : (
@@ -201,7 +203,6 @@ function Pagination({currentPage, totalPages, onPageChange}: PaginationProps) {
 }
 
 export function TagPage() {
-  useSSGData(); // Pre-seed query cache from SSG data
   const {tag} = useParams<{tag: string}>();
   usePageMeta(
     tag
@@ -219,18 +220,13 @@ export function TagPage() {
 
   const {sortBy, sortOrder} = parseSortOption(sortOption);
 
-  const queryOptions: PostsQueryOptions = {
-    tag,
-    limit: POSTS_PER_PAGE,
-    offset: (currentPage - 1) * POSTS_PER_PAGE,
-    sortBy,
-    sortOrder,
-  };
-
-  const {data, isLoading, error} = usePaginatedPosts(queryOptions);
+  const {data, isLoading, error} = usePaginatedPosts(
+    tagPostsOptions(tag, currentPage, sortBy, sortOrder),
+  );
   const navigate = useViewTransitionNavigate();
+  const later = useTimeouts();
 
-  const totalPages = data ? Math.ceil(data.total / POSTS_PER_PAGE) : 0;
+  const totalPages = data ? Math.ceil(data.total / TAG_POSTS_LIMIT) : 0;
 
   // Generic animation sequence: exit -> state change -> enter -> idle
   const startTransition = useCallback(
@@ -240,17 +236,17 @@ export function TagPage() {
       setAnimationState('exiting');
 
       // After exit animation, apply state change and start enter
-      setTimeout(() => {
+      later(() => {
         onStateChange();
         setAnimationState('entering');
 
         // After enter animation, return to idle
-        setTimeout(() => {
+        later(() => {
           setAnimationState('idle');
         }, enter);
       }, exit);
     },
-    [],
+    [later],
   );
 
   const handlePageChange = useCallback(
@@ -375,7 +371,7 @@ export function TagPage() {
             className={`posts-container space-y-6 ${getAnimationClass(animationState, animationType)}`}
           >
             {data.posts.map(post => (
-              <article
+              <div
                 key={post.slug}
                 onClick={() => navigate(`/posts/${post.slug}`)}
                 onKeyDown={e => {
@@ -433,7 +429,7 @@ export function TagPage() {
                     </Card.Footer>
                   )}
                 </Card>
-              </article>
+              </div>
             ))}
           </div>
 

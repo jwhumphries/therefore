@@ -22,7 +22,7 @@ export function initCitation(el: HTMLElement): () => void {
 
   // Assign citation number based on order (matches CSS counter)
   const citationNumber = citationRegistry.length + 1;
-  citationRegistry.push({number: citationNumber, text, url: url || ''});
+  citationRegistry.push({number: citationNumber, text, url: url ?? ''});
 
   // Store the citation number on the element for reference
   el.dataset.citationNumber = String(citationNumber);
@@ -162,7 +162,7 @@ export function buildCitationsAccordion(container: HTMLElement): () => void {
   if (citationRegistry.length === 0) return () => {};
 
   // Find the article content area
-  const contentArea = container.querySelector('.content') || container;
+  const contentArea = container.querySelector('.content') ?? container;
 
   // Create the accordion
   accordionElement = document.createElement('details');

@@ -1,4 +1,4 @@
-import {useSeriesPosts} from '../hooks/api';
+import {useSeriesPosts} from '../api/posts';
 import {TransitionLink} from './TransitionLink';
 import {Card, Chip} from '@heroui/react';
 import {motion} from 'motion/react';

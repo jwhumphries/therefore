@@ -25,16 +25,19 @@ class SimplexNoise {
     for (let i = 255; i > 0; i--) {
       n = (((n * 16807) % 2147483647) + 2147483647) % 2147483647;
       const j = n % (i + 1);
-      [p[i], p[j]] = [p[j], p[i]];
+      const swap = p[i] ?? 0;
+      p[i] = p[j] ?? 0;
+      p[j] = swap;
     }
 
     for (let i = 0; i < 512; i++) {
-      this.perm[i] = p[i & 255];
-      this.perm12[i] = this.perm[i] % 12;
+      const v = p[i & 255] ?? 0;
+      this.perm[i] = v;
+      this.perm12[i] = v % 12;
     }
   }
 
-  private grad3 = [
+  private grad3: Array<readonly [number, number, number]> = [
     [1, 1, 0],
     [-1, 1, 0],
     [1, -1, 0],
@@ -49,8 +52,13 @@ class SimplexNoise {
     [0, -1, -1],
   ];
 
-  private dot2(g: number[], x: number, y: number): number {
-    return g[0] * x + g[1] * y;
+  private dot2(gi: number, x: number, y: number): number {
+    const g = this.grad3[gi];
+    return g ? g[0] * x + g[1] * y : 0;
+  }
+
+  private gradIndex(i: number, j: number): number {
+    return this.perm12[i + (this.perm[j] ?? 0)] ?? 0;
   }
 
   noise2D(x: number, y: number): number {
@@ -85,22 +93,19 @@ class SimplexNoise {
     let t0 = 0.5 - x0 * x0 - y0 * y0;
     if (t0 >= 0) {
       t0 *= t0;
-      const gi0 = this.perm12[ii + this.perm[jj]];
-      n0 = t0 * t0 * this.dot2(this.grad3[gi0], x0, y0);
+      n0 = t0 * t0 * this.dot2(this.gradIndex(ii, jj), x0, y0);
     }
 
     let t1 = 0.5 - x1 * x1 - y1 * y1;
     if (t1 >= 0) {
       t1 *= t1;
-      const gi1 = this.perm12[ii + i1 + this.perm[jj + j1]];
-      n1 = t1 * t1 * this.dot2(this.grad3[gi1], x1, y1);
+      n1 = t1 * t1 * this.dot2(this.gradIndex(ii + i1, jj + j1), x1, y1);
     }
 
     let t2 = 0.5 - x2 * x2 - y2 * y2;
     if (t2 >= 0) {
       t2 *= t2;
-      const gi2 = this.perm12[ii + 1 + this.perm[jj + 1]];
-      n2 = t2 * t2 * this.dot2(this.grad3[gi2], x2, y2);
+      n2 = t2 * t2 * this.dot2(this.gradIndex(ii + 1, jj + 1), x2, y2);
     }
 
     // Scale to [-1, 1]
@@ -112,9 +117,7 @@ class SimplexNoise {
 let noiseInstance: SimplexNoise | null = null;
 
 function getNoise(): SimplexNoise {
-  if (!noiseInstance) {
-    noiseInstance = new SimplexNoise(12345); // Fixed seed for consistency
-  }
+  noiseInstance ??= new SimplexNoise(12345); // Fixed seed for consistency
   return noiseInstance;
 }
 
@@ -170,7 +173,7 @@ export function getRiverEdges(
   time: number,
   centerX: number,
   config: RiverConfig = DEFAULT_RIVER_CONFIG,
-  viewportWidth: number = 0,
+  viewportWidth = 0,
 ): {left: number; right: number} {
   const noise = getNoise();
 
@@ -211,7 +214,7 @@ export function getBlurZone(
   time: number,
   centerX: number,
   config: RiverConfig = DEFAULT_RIVER_CONFIG,
-  viewportWidth: number = 0,
+  viewportWidth = 0,
 ): 0 | 1 | 2 {
   const {left, right} = getRiverEdges(y, time, centerX, config, viewportWidth);
   const transitionWidth = 40; // Pixels for blur transition zone
@@ -239,7 +242,7 @@ export function getBlurAmount(
   y: number,
   time: number,
   centerX: number,
-  maxBlur: number = 3,
+  maxBlur = 3,
   config: RiverConfig = DEFAULT_RIVER_CONFIG,
 ): number {
   const {left, right} = getRiverEdges(y, time, centerX, config);

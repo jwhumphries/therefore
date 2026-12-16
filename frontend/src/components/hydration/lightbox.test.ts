@@ -12,7 +12,7 @@ function createFigure(src = '/test.jpg', alt = 'Test image'): HTMLElement {
 }
 
 describe('initLightbox', () => {
-  let cleanup: () => void;
+  let cleanup: (() => void) | undefined;
 
   afterEach(() => {
     cleanup?.();

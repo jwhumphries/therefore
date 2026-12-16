@@ -1,7 +1,8 @@
-import {useState, useMemo, useCallback, useRef} from 'react';
+import {useState, useMemo, useCallback, useEffect, useRef} from 'react';
 import {Modal, Input, Skeleton} from '@heroui/react';
 import Fuse, {type IFuseOptions, type FuseResult} from 'fuse.js';
-import {usePosts, type PostListItem} from '../hooks/api';
+import {usePosts} from '../api/posts';
+import type {PostListItem} from '../api/types';
 import {useViewTransitionNavigate} from '../hooks/useViewTransition';
 
 const FUSE_OPTIONS: IFuseOptions<PostListItem> = {
@@ -56,12 +57,12 @@ function HighlightedText({
   const parts: React.ReactNode[] = [];
   let lastIndex = 0;
 
-  indices.forEach(([start, end], i) => {
+  indices.forEach(([start, end]) => {
     if (start > lastIndex) {
       parts.push(text.slice(lastIndex, start));
     }
     parts.push(
-      <mark key={i} className="bg-accent/30 text-foreground rounded px-0.5">
+      <mark key={start} className="bg-accent/30 text-foreground rounded px-0.5">
         {text.slice(start, end + 1)}
       </mark>,
     );
@@ -87,6 +88,7 @@ function SeriesCard({
   return (
     <li
       role="option"
+      aria-selected={false}
       tabIndex={0}
       onClick={onSelect}
       onKeyDown={e => {
@@ -112,7 +114,7 @@ function SeriesCard({
 
 export function SearchModal({isOpen, onOpenChange}: SearchModalProps) {
   const [query, setQuery] = useState('');
-  const {data, isLoading} = usePosts();
+  const {data, isLoading} = usePosts(undefined, {enabled: isOpen});
   const navigate = useViewTransitionNavigate();
 
   // Reset query when closing modal
@@ -132,6 +134,8 @@ export function SearchModal({isOpen, onOpenChange}: SearchModalProps) {
     },
     [onOpenChange],
   );
+
+  useEffect(() => () => clearTimeout(resetTimeoutRef.current), []);
 
   const posts = data?.posts;
   const fuse = useMemo(() => {
@@ -187,18 +191,18 @@ export function SearchModal({isOpen, onOpenChange}: SearchModalProps) {
 
   const handleSelect = useCallback(
     (slug: string) => {
-      onOpenChange(false);
+      handleOpenChange(false);
       navigate(`/posts/${slug}`);
     },
-    [onOpenChange, navigate],
+    [handleOpenChange, navigate],
   );
 
   const handleSeriesSelect = useCallback(
     (series: string) => {
-      onOpenChange(false);
+      handleOpenChange(false);
       navigate('/series', {openSeries: series});
     },
-    [onOpenChange, navigate],
+    [handleOpenChange, navigate],
   );
 
   const handleKeyDown = useCallback(
@@ -222,6 +226,7 @@ export function SearchModal({isOpen, onOpenChange}: SearchModalProps) {
           <Modal.Header className="pb-0">
             <div className="w-full">
               <Input
+                // eslint-disable-next-line jsx-a11y-x/no-autofocus -- the search dialog moves focus to its field on open
                 autoFocus
                 placeholder="Search posts..."
                 value={query}
@@ -273,6 +278,7 @@ export function SearchModal({isOpen, onOpenChange}: SearchModalProps) {
                     <li
                       key={item.slug}
                       role="option"
+                      aria-selected={false}
                       tabIndex={0}
                       onClick={() => handleSelect(item.slug)}
                       onKeyDown={e => handleKeyDown(e, item.slug)}
@@ -370,13 +376,14 @@ export function SearchModal({isOpen, onOpenChange}: SearchModalProps) {
 function getMatchSnippet(
   text: string,
   indices: ReadonlyArray<[number, number]> | undefined,
-  contextChars: number = 60,
+  contextChars = 60,
 ): string {
-  if (!indices || indices.length === 0) {
+  const first = indices?.[0];
+  if (!first) {
     return text.slice(0, contextChars * 2);
   }
 
-  const [start, end] = indices[0];
+  const [start, end] = first;
   const snippetStart = Math.max(0, start - contextChars);
   const snippetEnd = Math.min(text.length, end + contextChars);
 

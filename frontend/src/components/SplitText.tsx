@@ -102,8 +102,8 @@ export function SplitText({
 
       const startPct = (1 - threshold) * 100;
       const marginMatch = /^(-?\d+(?:\.\d+)?)(px|em|rem|%)?$/.exec(rootMargin);
-      const marginValue = marginMatch ? parseFloat(marginMatch[1]) : 0;
-      const marginUnit = marginMatch ? marginMatch[2] || 'px' : 'px';
+      const marginValue = marginMatch ? parseFloat(marginMatch[1] ?? '0') : 0;
+      const marginUnit = marginMatch?.[2] ?? 'px';
       const sign =
         marginValue === 0
           ? ''
@@ -113,16 +113,13 @@ export function SplitText({
       const start = `top ${startPct}%${sign}`;
       let targets: Element[] = [];
       const assignTargets = (self: GSAPSplitText) => {
-        if (
-          splitType.includes('chars') &&
-          (self as GSAPSplitText).chars?.length
-        )
-          targets = (self as GSAPSplitText).chars;
+        if (splitType.includes('chars') && self.chars.length)
+          targets = self.chars;
         if (!targets.length && splitType.includes('words') && self.words.length)
           targets = self.words;
         if (!targets.length && splitType.includes('lines') && self.lines.length)
           targets = self.lines;
-        if (!targets.length) targets = self.chars || self.words || self.lines;
+        if (!targets.length) targets = self.chars;
       };
       const splitInstance = new GSAPSplitText(el, {
         type: splitType,
@@ -132,6 +129,8 @@ export function SplitText({
         wordsClass: 'split-word',
         charsClass: 'split-char',
         reduceWhiteSpace: false,
+        // GSAP kills a tween returned from onSplit when it re-splits; Tween is thenable.
+        // eslint-disable-next-line @typescript-eslint/no-misused-promises
         onSplit: (self: GSAPSplitText) => {
           assignTargets(self);
           return gsap.fromTo(

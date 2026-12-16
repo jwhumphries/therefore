@@ -1,7 +1,7 @@
-import {useParams} from 'react-router-dom';
+import {useParams} from 'react-router';
 import {useEffect, useRef} from 'react';
 import {Spinner} from '@heroui/react';
-import {usePost} from '../hooks/api';
+import {usePost} from '../api/posts';
 import {hydrateComponents, cleanupComponents} from '../components/hydration';
 import {initTagLinks} from '../components/hydration/taglink';
 import {TransitionLink} from '../components/TransitionLink';
@@ -9,11 +9,9 @@ import {useViewTransitionNavigate} from '../hooks/useViewTransition';
 import {TableOfContents} from '../components/TableOfContents';
 import {usePageMeta} from '../hooks/usePageMeta';
 import {useJsonLd} from '../hooks/useJsonLd';
-import {useSSGData} from '../hooks/useSSGData';
 // import { ScrollProgressBars } from "../components/ScrollProgressBars";
 
 export function PostPage() {
-  useSSGData(); // Pre-seed query cache from SSG data
   const {slug} = useParams<{slug: string}>();
   const {data: post, isLoading, error} = usePost(slug ?? '');
   usePageMeta(
@@ -92,7 +90,7 @@ export function PostPage() {
   }
 
   if (error) {
-    const isNotFound = error.message === 'Post not found';
+    const isNotFound = error.status === 404;
     return (
       <div className="text-center py-12">
         <h1 className="text-2xl font-display font-bold mb-4">
@@ -133,6 +131,8 @@ export function PostPage() {
         <div
           ref={contentRef}
           className="post-content"
+          // htmlContent is rendered by the Go markdown renderer from embedded posts.
+          // eslint-disable-next-line @eslint-react/dom-no-dangerously-set-innerhtml
           dangerouslySetInnerHTML={{__html: post.htmlContent}}
         />
       </div>
