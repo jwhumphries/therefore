@@ -919,6 +919,11 @@ a.tag-link:hover .tag-hash {
 
 /* View Transitions API styles */
 @supports (view-transition-name: none) {
+  /* HeroUI's base sets none, which leaves nothing for the root animations below */
+  :root {
+    view-transition-name: root;
+  }
+
   /* Header stays in place during transitions */
   ::view-transition-old(header),
   ::view-transition-new(header) {

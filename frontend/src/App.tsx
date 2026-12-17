@@ -27,3 +27,6 @@ export function App() {
     </Routes>
   );
 }
+
+// Route changes must commit synchronously so a view transition snapshots the new page.
+export const routerTransitions = false;
