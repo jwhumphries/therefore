@@ -21,7 +21,7 @@ templ Figure(src, caption, alt string) {
 			class="w-full rounded-lg cursor-pointer hover:opacity-90 transition-opacity"
 		/>
 		if caption != "" {
-			<figcaption class="mt-2 text-center text-sm text-default-500 italic">
+			<figcaption class="mt-2 text-center text-sm italic">
 				{ caption }
 			</figcaption>
 		}
@@ -31,11 +31,11 @@ templ Figure(src, caption, alt string) {
 // Quote renders a styled blockquote with attribution.
 templ Quote(author, source, content string) {
 	<blockquote class="my-8 pl-6 border-l-4 border-primary">
-		<p class="text-lg font-serif italic text-default-700">
+		<p class="text-lg font-serif italic">
 			@templ.Raw(content)
 		</p>
 		if author != "" || source != "" {
-			<footer class="mt-3 text-default-500">
+			<footer class="mt-3">
 				<span>—</span>
 				if author != "" {
 					<cite class="font-semibold">{ author }</cite>
@@ -52,7 +52,7 @@ templ Quote(author, source, content string) {
 // Sidenote renders a margin note as a popover.
 templ Sidenote(id, content string) {
 	<span class="sidenote-wrapper" data-component="sidenote" data-sidenote-content={ content }>
-		<button type="button" class="sidenote-trigger cursor-pointer text-accent font-medium"></button>
+		<button type="button" class="sidenote-trigger cursor-pointer text-primary font-medium"></button>
 	</span>
 }
 
@@ -74,8 +74,8 @@ type CitationEntry struct {
 // CitationsAccordion renders the collapsible citations section at the bottom of a post.
 templ CitationsAccordion(citations []CitationEntry) {
 	if len(citations) > 0 {
-		<details class="citations-accordion mt-12 border-t border-border pt-6">
-			<summary class="cursor-pointer text-sm font-medium text-muted hover:text-foreground transition-colors list-none flex items-center gap-2">
+		<details class="citations-accordion mt-12 border-t border-base-300 pt-6">
+			<summary class="cursor-pointer text-sm font-medium text-muted hover:text-base-content transition-colors list-none flex items-center gap-2">
 				<svg class="citations-chevron w-4 h-4 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24">
 					<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"></path>
 				</svg>
@@ -85,7 +85,7 @@ templ CitationsAccordion(citations []CitationEntry) {
 				for _, c := range citations {
 					<li value={ formatCitationNumber(c.Number) } class="flex gap-2">
 						<span class="text-muted flex-shrink-0">{ formatCitationNumber(c.Number) }</span>
-						<a href={ templ.SafeURL(c.URL) } target="_blank" rel="noopener noreferrer" class="text-accent hover:underline">
+						<a href={ templ.SafeURL(c.URL) } target="_blank" rel="noopener noreferrer" class="text-primary hover:underline">
 							{ c.Text }
 							<svg class="inline-block w-3 h-3 ml-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
 								<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"></path>
@@ -107,7 +107,7 @@ templ Term(word, origin, content string) {
 				<span class="text-muted text-xs italic">— { origin }</span>
 			}
 		</div>
-		<p class="text-sm text-default-600 mt-1 leading-relaxed">
+		<p class="text-sm mt-1 leading-relaxed">
 			@templ.Raw(content)
 		</p>
 	</aside>
@@ -286,14 +286,14 @@ templ Timeline(start, end string, events []TimelineEvent) {
 					<div class="timeline-end timeline-box text-center">
 						<h4 class="font-semibold font-display text-center">{ event.Title }</h4>
 						if event.Description != "" {
-							<p class="text-sm text-default-600 mt-1 text-center">{ event.Description }</p>
+							<p class="text-sm mt-1 text-center">{ event.Description }</p>
 						}
 					</div>
 				} else {
 					<div class="timeline-start timeline-box text-center">
 						<h4 class="font-semibold font-display text-center">{ event.Title }</h4>
 						if event.Description != "" {
-							<p class="text-sm text-default-600 mt-1 text-center">{ event.Description }</p>
+							<p class="text-sm mt-1 text-center">{ event.Description }</p>
 						}
 					</div>
 					<div class="timeline-middle">

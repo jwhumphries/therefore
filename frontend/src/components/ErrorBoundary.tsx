@@ -28,7 +28,7 @@ export class ErrorBoundary extends Component<
     return (
       <div
         role="alert"
-        className="min-h-screen flex items-center justify-center bg-background text-foreground"
+        className="min-h-screen flex items-center justify-center bg-base-100 text-base-content"
       >
         <div className="text-center px-6">
           <h1 className="text-3xl font-display font-bold mb-4">
@@ -42,7 +42,7 @@ export class ErrorBoundary extends Component<
             onClick={() => {
               window.location.reload();
             }}
-            className="px-5 py-2 bg-accent text-accent-foreground rounded hover:opacity-90 transition-opacity"
+            className="px-5 py-2 bg-primary text-primary-content rounded hover:opacity-90 transition-opacity"
           >
             Reload page
           </button>

@@ -37,10 +37,10 @@ interface SlideInButtonProps {
 export function SlideInButton({
   children,
   onClick,
-  bgColor = 'var(--default)',
-  hoverBgColor = 'var(--secondary)',
-  textColor = 'var(--foreground)',
-  hoverTextColor = 'var(--secondary-foreground)',
+  bgColor = 'var(--color-neutral)',
+  hoverBgColor = 'var(--color-secondary)',
+  textColor = 'var(--color-base-content)',
+  hoverTextColor = 'var(--color-secondary-content)',
   size = 'lg',
   className = '',
 }: SlideInButtonProps) {

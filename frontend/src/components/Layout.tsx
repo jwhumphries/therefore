@@ -1,7 +1,6 @@
 import {useState} from 'react';
 import {useLocation, Outlet} from 'react-router';
 import type {ReactNode} from 'react';
-import {Button} from '@heroui/react';
 import {ThemeSwitcher} from './ThemeSwitcher';
 import {TransitionLink} from './TransitionLink';
 import {useViewTransitionNavigate} from '../hooks/useViewTransition';
@@ -33,7 +32,7 @@ function NavLink({to, children}: {to: string; children: ReactNode}) {
         location.pathname.startsWith('/posts/')
       : location.pathname.startsWith(to);
 
-  const handlePress = () => {
+  const handleClick = () => {
     if (location.pathname === to) {
       window.scrollTo({top: 0, behavior: 'smooth'});
     } else {
@@ -42,14 +41,13 @@ function NavLink({to, children}: {to: string; children: ReactNode}) {
   };
 
   return (
-    <Button
-      variant="ghost"
-      size="sm"
-      onPress={handlePress}
-      className={isActive ? 'text-accent font-medium' : ''}
+    <button
+      type="button"
+      onClick={handleClick}
+      className={`btn btn-ghost btn-sm text-sm font-medium ${isActive ? 'text-primary' : ''}`}
     >
       {children}
-    </Button>
+    </button>
   );
 }
 
@@ -57,21 +55,21 @@ export function Layout() {
   const [searchOpen, setSearchOpen] = useState(false);
 
   return (
-    <div className="min-h-screen bg-background text-foreground flex flex-col">
+    <div className="min-h-screen bg-base-100 text-base-content flex flex-col">
       <a
         href="#main-content"
-        className="sr-only focus:not-sr-only focus:absolute focus:z-[100] focus:top-2 focus:left-2 focus:px-4 focus:py-2 focus:bg-accent focus:text-accent-foreground focus:rounded"
+        className="sr-only focus:not-sr-only focus:absolute focus:z-[100] focus:top-2 focus:left-2 focus:px-4 focus:py-2 focus:bg-primary focus:text-primary-content focus:rounded"
       >
         Skip to main content
       </a>
       <header
-        className="border-b border-border sticky top-0 bg-background/80 backdrop-blur-md z-50"
+        className="border-b border-base-300 sticky top-0 bg-base-100/80 backdrop-blur-md z-50"
         style={{viewTransitionName: 'header'}}
       >
         <nav className="container mx-auto px-4 py-4 flex justify-between items-center">
           <TransitionLink
             to="/posts"
-            className="text-2xl font-semibold hover:text-accent transition-colors"
+            className="text-2xl font-semibold hover:text-primary transition-colors"
             style={{fontFamily: 'var(--font-display)'}}
           >
             Therefore
@@ -81,14 +79,14 @@ export function Layout() {
             <NavLink to="/series">Series</NavLink>
             <NavLink to="/tags">Tags</NavLink>
             <NavLink to="/about">About</NavLink>
-            <Button
-              variant="ghost"
-              size="sm"
-              onPress={() => setSearchOpen(true)}
+            <button
+              type="button"
+              onClick={() => setSearchOpen(true)}
+              className="btn btn-ghost btn-sm"
               aria-label="Search posts"
             >
-              <SearchIcon className="w-5 h-5" />
-            </Button>
+              <SearchIcon className="size-5" />
+            </button>
             <ThemeSwitcher />
           </div>
         </nav>
@@ -100,7 +98,7 @@ export function Layout() {
         <Outlet />
       </main>
 
-      <footer className="border-t border-border mt-auto">
+      <footer className="border-t border-base-300 mt-auto">
         <div className="container mx-auto px-4 py-6 text-center text-sm text-muted">
           &copy; {new Date().getFullYear()} Therefore. Philosophy &amp;
           Theology.

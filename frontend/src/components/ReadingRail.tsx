@@ -1,4 +1,3 @@
-import {Chip, Skeleton} from '@heroui/react';
 import {useSeries} from '../api/posts';
 import {useViewTransitionNavigate} from '../hooks/useViewTransition';
 
@@ -8,12 +7,12 @@ function RailSkeleton() {
       {[1, 2, 3].map(i => (
         <div key={i} className="flex gap-3">
           <div className="flex flex-col items-center">
-            <Skeleton className="w-3 h-3 rounded-full" />
-            <Skeleton className="w-0.5 h-12 mt-2" />
+            <div className="skeleton w-3 h-3 rounded-full" />
+            <div className="skeleton w-0.5 h-12 mt-2" />
           </div>
           <div className="flex-1 pt-0.5">
-            <Skeleton className="h-4 w-24 mb-1" />
-            <Skeleton className="h-3 w-16" />
+            <div className="skeleton h-4 w-24 mb-1" />
+            <div className="skeleton h-3 w-16" />
           </div>
         </div>
       ))}
@@ -64,7 +63,7 @@ export function ReadingRail() {
       <div className="relative">
         {/* Vertical timeline line */}
         <div
-          className="absolute left-[5px] top-2 bottom-2 w-0.5 bg-border"
+          className="absolute left-[5px] top-2 bottom-2 w-0.5 bg-base-300"
           aria-hidden="true"
         />
 
@@ -81,8 +80,8 @@ export function ReadingRail() {
                   <div
                     className={`w-3 h-3 rounded-full border-2 transition-colors ${
                       series.hasRecentPosts
-                        ? 'bg-accent border-accent'
-                        : 'bg-background border-muted group-hover:border-accent'
+                        ? 'bg-primary border-primary'
+                        : 'bg-base-100 border-muted group-hover:border-primary'
                     }`}
                     aria-hidden="true"
                   />
@@ -97,7 +96,7 @@ export function ReadingRail() {
 
                 {/* Series info */}
                 <div className="flex-1 min-w-0 pt-0.5 -mt-0.5">
-                  <span className="block text-sm font-medium text-foreground group-hover:text-accent transition-colors truncate">
+                  <span className="block text-sm font-medium text-base-content group-hover:text-primary transition-colors truncate">
                     {series.series}
                   </span>
                   <div className="flex items-center gap-2 mt-0.5">
@@ -105,13 +104,9 @@ export function ReadingRail() {
                       {series.count} {series.count === 1 ? 'part' : 'parts'}
                     </span>
                     {series.hasRecentPosts && (
-                      <Chip
-                        size="sm"
-                        color="accent"
-                        className="scale-75 origin-left"
-                      >
+                      <span className="badge badge-neutral badge-sm font-medium text-primary scale-75 origin-left">
                         New
-                      </Chip>
+                      </span>
                     )}
                   </div>
                 </div>
@@ -126,7 +121,7 @@ export function ReadingRail() {
         <button
           type="button"
           onClick={() => navigate('/series')}
-          className="mt-4 text-xs text-muted hover:text-accent transition-colors"
+          className="mt-4 text-xs text-muted hover:text-primary transition-colors"
         >
           View all {data.length} series &rarr;
         </button>
@@ -163,10 +158,10 @@ export function ReadingRailMobile({className = ''}: {className?: string}) {
             type="button"
             key={series.series}
             onClick={() => handleSeriesClick(series.series)}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-surface hover:bg-surface-hover border border-border rounded-full text-sm transition-colors"
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-base-200 hover:bg-base-hover border border-base-300 rounded-full text-sm transition-colors"
           >
             <span
-              className="w-2 h-2 rounded-full bg-accent"
+              className="w-2 h-2 rounded-full bg-primary"
               aria-hidden="true"
             />
             {series.series}

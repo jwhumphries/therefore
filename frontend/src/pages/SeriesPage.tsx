@@ -1,7 +1,7 @@
 import {useState, useCallback, useEffect, useRef} from 'react';
 import {useLocation} from 'react-router';
-import {Button, Skeleton} from '@heroui/react';
 import {useSeries} from '../api/posts';
+import {Pagination} from '../components/Pagination';
 import {SeriesAccordion} from '../components/SeriesAccordion';
 import type {NavigationState} from '../hooks/useViewTransition';
 import {usePageMeta} from '../hooks/usePageMeta';
@@ -30,114 +30,16 @@ function getAnimationClass(state: AnimationState, type: AnimationType): string {
 
 function SeriesSkeleton() {
   return (
-    <div className="border-2 border-border p-6 flex justify-between items-start">
+    <div className="border-2 border-base-300 p-6 flex justify-between items-start">
       <div className="flex flex-col gap-2">
-        <Skeleton className="h-7 w-48" />
+        <div className="skeleton h-7 w-48" />
         <div className="flex gap-2">
-          <Skeleton className="h-5 w-16" />
-          <Skeleton className="h-5 w-20" />
+          <div className="skeleton h-5 w-16" />
+          <div className="skeleton h-5 w-20" />
         </div>
       </div>
-      <Skeleton className="h-5 w-16" />
+      <div className="skeleton h-5 w-16" />
     </div>
-  );
-}
-
-interface PaginationProps {
-  currentPage: number;
-  totalPages: number;
-  onPageChange: (page: number, direction: 'next' | 'prev' | 'jump') => void;
-}
-
-function Pagination({currentPage, totalPages, onPageChange}: PaginationProps) {
-  if (totalPages <= 1) return null;
-
-  // Generate page numbers to show
-  const getPageNumbers = () => {
-    const pages: Array<number | 'ellipsis-start' | 'ellipsis-end'> = [];
-    const showEllipsisThreshold = 7;
-
-    if (totalPages <= showEllipsisThreshold) {
-      // Show all pages if total is small
-      for (let i = 1; i <= totalPages; i++) {
-        pages.push(i);
-      }
-    } else {
-      // Always show first page
-      pages.push(1);
-
-      if (currentPage > 3) {
-        pages.push('ellipsis-start');
-      }
-
-      // Show pages around current
-      const start = Math.max(2, currentPage - 1);
-      const end = Math.min(totalPages - 1, currentPage + 1);
-
-      for (let i = start; i <= end; i++) {
-        pages.push(i);
-      }
-
-      if (currentPage < totalPages - 2) {
-        pages.push('ellipsis-end');
-      }
-
-      // Always show last page
-      pages.push(totalPages);
-    }
-
-    return pages;
-  };
-
-  return (
-    <nav
-      aria-label="Pagination"
-      className="flex items-center justify-center gap-2 mt-10"
-    >
-      <Button
-        variant="outline"
-        size="sm"
-        onPress={() => onPageChange(currentPage - 1, 'prev')}
-        isDisabled={currentPage === 1}
-        aria-label="Previous page"
-      >
-        <span aria-hidden="true">&larr;</span>
-        <span className="sr-only sm:not-sr-only sm:ml-1">Prev</span>
-      </Button>
-
-      <div className="flex items-center gap-1">
-        {getPageNumbers().map(page =>
-          typeof page === 'string' ? (
-            <span key={page} className="px-2 text-muted">
-              ...
-            </span>
-          ) : (
-            <Button
-              key={page}
-              variant={page === currentPage ? 'primary' : 'ghost'}
-              size="sm"
-              onPress={() => onPageChange(page, 'jump')}
-              aria-label={`Page ${page}`}
-              aria-current={page === currentPage ? 'page' : undefined}
-              className="min-w-9"
-            >
-              {page}
-            </Button>
-          ),
-        )}
-      </div>
-
-      <Button
-        variant="outline"
-        size="sm"
-        onPress={() => onPageChange(currentPage + 1, 'next')}
-        isDisabled={currentPage === totalPages}
-        aria-label="Next page"
-      >
-        <span className="sr-only sm:not-sr-only sm:mr-1">Next</span>
-        <span aria-hidden="true">&rarr;</span>
-      </Button>
-    </nav>
   );
 }
 
@@ -237,7 +139,7 @@ export function SeriesPage() {
   if (error) {
     return (
       <div className="max-w-3xl mx-auto text-center py-12">
-        <p className="text-danger">Failed to load series. Please try again.</p>
+        <p className="text-error">Failed to load series. Please try again.</p>
       </div>
     );
   }
@@ -246,7 +148,7 @@ export function SeriesPage() {
     return (
       <div className="max-w-3xl mx-auto">
         <h1 className="text-4xl font-display font-bold mb-8">Series</h1>
-        <div className="p-12 border-2 border-dashed border-border text-center text-muted">
+        <div className="p-12 border-2 border-dashed border-base-300 text-center text-muted">
           No series found yet.
         </div>
       </div>
@@ -256,7 +158,7 @@ export function SeriesPage() {
   return (
     <div className="max-w-3xl mx-auto">
       <h1 className="text-4xl font-display font-bold mb-2">Series</h1>
-      <p className="text-default-500 mb-8">
+      <p className="mb-8">
         {data.length} {data.length === 1 ? 'series' : 'series'}
       </p>
 
