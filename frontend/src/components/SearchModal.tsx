@@ -1,4 +1,4 @@
-import {useState, useMemo, useCallback, useEffect, useRef} from 'react';
+import {useState, useMemo, useCallback, useEffect, useId, useRef} from 'react';
 import Fuse, {type IFuseOptions, type FuseResult} from 'fuse.js';
 import {usePosts} from '../api/posts';
 import type {PostListItem} from '../api/types';
@@ -78,29 +78,50 @@ function HighlightedText({
   return <>{parts}</>;
 }
 
+interface OptionProps {
+  id: string;
+  isActive: boolean;
+  onActivate: () => void;
+  onSelect: () => void;
+}
+
+// Focus stays in the input, which points at the active option by id
+function Option({
+  id,
+  isActive,
+  onActivate,
+  onSelect,
+  className = '',
+  children,
+}: OptionProps & {className?: string; children: React.ReactNode}) {
+  const ref = useRef<HTMLLIElement>(null);
+  useEffect(() => {
+    if (isActive) ref.current?.scrollIntoView({block: 'nearest'});
+  }, [isActive]);
+
+  return (
+    // eslint-disable-next-line jsx-a11y-x/click-events-have-key-events -- the input handles the keys
+    <li
+      ref={ref}
+      id={id}
+      role="option"
+      aria-selected={isActive}
+      onClick={onSelect}
+      onMouseMove={onActivate}
+      className={`p-3 cursor-pointer transition-colors ${className} ${isActive ? 'bg-base-hover' : ''}`}
+    >
+      {children}
+    </li>
+  );
+}
+
 function SeriesCard({
   series,
   count,
-  onSelect,
-}: {
-  series: string;
-  count: number;
-  onSelect: () => void;
-}) {
+  ...option
+}: OptionProps & {series: string; count: number}) {
   return (
-    <li
-      role="option"
-      aria-selected={false}
-      tabIndex={0}
-      onClick={onSelect}
-      onKeyDown={e => {
-        if (e.key === 'Enter' || e.key === ' ') {
-          e.preventDefault();
-          onSelect();
-        }
-      }}
-      className="p-3 rounded-lg cursor-pointer bg-base-200/50 hover:bg-base-hover focus:bg-base-hover focus:outline-none transition-colors border border-base-300"
-    >
+    <Option {...option} className="border border-base-300">
       <div className="flex items-center gap-2">
         <div className="w-2 h-2 rounded-full bg-primary flex-shrink-0" />
         <h3 className="font-display font-semibold text-base-content">
@@ -110,7 +131,7 @@ function SeriesCard({
       <p className="text-sm text-muted mt-1 ml-4">
         {count} matching {count === 1 ? 'post' : 'posts'} in this series
       </p>
-    </li>
+    </Option>
   );
 }
 
@@ -154,6 +175,8 @@ export function SearchModal({isOpen, onOpenChange}: SearchModalProps) {
 
 function SearchPanel({onClose}: {onClose: () => void}) {
   const [query, setQuery] = useState('');
+  const [activeIndex, setActiveIndex] = useState(0);
+  const listId = useId();
   const {data, isLoading} = usePosts();
   const navigate = useViewTransitionNavigate();
 
@@ -225,15 +248,31 @@ function SearchPanel({onClose}: {onClose: () => void}) {
     [onClose, navigate],
   );
 
-  const handleKeyDown = useCallback(
-    (e: React.KeyboardEvent, slug: string) => {
-      if (e.key === 'Enter' || e.key === ' ') {
-        e.preventDefault();
-        handleSelect(slug);
-      }
-    },
-    [handleSelect],
-  );
+  const seriesOption = showSeriesCard && topSeries ? topSeries.series : null;
+  const firstPost = seriesOption ? 1 : 0;
+  const optionCount = firstPost + results.length;
+  const optionId = (index: number) => `${listId}-${index}`;
+  const optionProps = (index: number) => ({
+    id: optionId(index),
+    isActive: index === activeIndex,
+    onActivate: () => setActiveIndex(index),
+  });
+
+  const handleKeyDown = (e: React.KeyboardEvent) => {
+    if (optionCount === 0 || e.nativeEvent.isComposing) return;
+    if (e.key === 'ArrowDown') {
+      e.preventDefault();
+      setActiveIndex((activeIndex + 1) % optionCount);
+    } else if (e.key === 'ArrowUp') {
+      e.preventDefault();
+      setActiveIndex((activeIndex - 1 + optionCount) % optionCount);
+    } else if (e.key === 'Enter') {
+      e.preventDefault();
+      const post = results[activeIndex - firstPost];
+      if (post) handleSelect(post.item.slug);
+      else if (seriesOption) handleSeriesSelect(seriesOption);
+    }
+  };
 
   return (
     <div className="modal-box bg-overlay mt-[10vh] sm:mt-[15vh] sm:max-w-2xl p-6 flex flex-col overflow-hidden">
@@ -241,7 +280,18 @@ function SearchPanel({onClose}: {onClose: () => void}) {
         type="text"
         placeholder="Search posts..."
         value={query}
-        onChange={e => setQuery(e.target.value)}
+        onChange={e => {
+          setQuery(e.target.value);
+          setActiveIndex(0);
+        }}
+        onKeyDown={handleKeyDown}
+        role="combobox"
+        aria-autocomplete="list"
+        aria-expanded={optionCount > 0}
+        aria-controls={optionCount > 0 ? listId : undefined}
+        aria-activedescendant={
+          optionCount > 0 ? optionId(activeIndex) : undefined
+        }
         className="input w-full text-base focus:outline-none focus:border-base-content/40"
         aria-label="Search posts"
       />
@@ -261,10 +311,16 @@ function SearchPanel({onClose}: {onClose: () => void}) {
             No posts found for "{query}"
           </p>
         ) : (
-          <ul className="space-y-1" role="listbox" aria-label="Search results">
+          <ul
+            id={listId}
+            className="space-y-1"
+            role="listbox"
+            aria-label="Search results"
+          >
             {/* Series card - shown at top if applicable */}
             {showSeriesCard && topSeries && (
               <SeriesCard
+                {...optionProps(0)}
                 series={topSeries.series}
                 count={topSeries.count}
                 onSelect={() => handleSeriesSelect(topSeries.series)}
@@ -272,7 +328,7 @@ function SearchPanel({onClose}: {onClose: () => void}) {
             )}
 
             {/* Individual post results */}
-            {results.map(({item, matches}) => {
+            {results.map(({item, matches}, i) => {
               const titleMatch = matches?.find(m => m.key === 'title');
               const summaryMatch = matches?.find(m => m.key === 'summary');
               const contentMatch = matches?.find(
@@ -280,14 +336,10 @@ function SearchPanel({onClose}: {onClose: () => void}) {
               );
 
               return (
-                <li
+                <Option
                   key={item.slug}
-                  role="option"
-                  aria-selected={false}
-                  tabIndex={0}
-                  onClick={() => handleSelect(item.slug)}
-                  onKeyDown={e => handleKeyDown(e, item.slug)}
-                  className="p-3 rounded-lg cursor-pointer hover:bg-base-hover focus:bg-base-hover focus:outline-none transition-colors"
+                  {...optionProps(firstPost + i)}
+                  onSelect={() => handleSelect(item.slug)}
                 >
                   <h3 className="font-display font-semibold text-base-content">
                     <HighlightedText
@@ -335,7 +387,7 @@ function SearchPanel({onClose}: {onClose: () => void}) {
                       </>
                     )}
                   </div>
-                </li>
+                </Option>
               );
             })}
           </ul>
