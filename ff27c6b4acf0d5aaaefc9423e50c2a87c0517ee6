@@ -1,0 +1,13 @@
+attest-v1
+tree ff27c6b4acf0d5aaaefc9423e50c2a87c0517ee6
+checks lint,test
+module github.com/jwhumphries/app-base/dagger@v0.5.0
+engine v1.0.0
+time 2026-12-26T22:09:01Z
+signer john@humphriesclan.com
+-----BEGIN SSH SIGNATURE-----
+U1NIU0lHAAAAAQAAADMAAAALc3NoLWVkMjU1MTkAAAAg7M6WtAjtUX9YwgEc1gDTq4DYLG
+QijYQb5FSHbMGsj20AAAAPYXBwLWJhc2UtY2hlY2tzAAAAAAAAAAZzaGE1MTIAAABTAAAA
+C3NzaC1lZDI1NTE5AAAAQF0PnJQG4CQZyR6bZ/adKZzXZEHP81vXV3Iyp38/BRLxxrQlkf
+IXGHktcdHZVnZNey1T/EF4ad+QYj7vLg2BeAM=
+-----END SSH SIGNATURE-----
