@@ -17,7 +17,7 @@ What is real? The question seems almost too basic to ask. *This* is real—the s
 
 Consider a simple observation: this apple is red, and so is that fire truck. They share something—redness. But what exactly is this "redness" that they share?
 
-{{figure src="https://images.unsplash.com/photo-1568702846914-96b305d2uj8f?w=800" caption="Red objects share something in common—but what exactly is 'redness'?" alt="Collection of red objects including an apple and other items"}}
+{{figure src="https://images.unsplash.com/photo-1568702846914-96b305d2aaeb?w=800" caption="Red objects share something in common—but what exactly is 'redness'?" alt="A red apple on a plain grey background"}}
 
 This question divided medieval philosophers into warring camps:
 
