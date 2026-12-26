@@ -22,7 +22,7 @@ export function SplashPage() {
   };
 
   return (
-    <div className="min-h-screen flex flex-col items-center justify-center bg-background text-foreground relative overflow-hidden">
+    <div className="min-h-screen flex flex-col items-center justify-center bg-base-100 text-base-content relative overflow-hidden">
       <AncientScriptBackground className="absolute inset-0 z-0" />
       <div className="text-center relative z-10">
         <div className="relative inline-block">

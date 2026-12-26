@@ -1,6 +1,5 @@
 import {useSeriesPosts} from '../api/posts';
 import {TransitionLink} from './TransitionLink';
-import {Card, Chip} from '@heroui/react';
 import {motion} from 'motion/react';
 
 interface SeriesTimelineProps {
@@ -23,7 +22,7 @@ export function SeriesTimeline({series}: SeriesTimelineProps) {
   const sortedPosts = [...data.posts].reverse();
 
   return (
-    <div className="relative pl-6 py-6 space-y-4 border-l-2 border-accent/20 ml-6 mb-2">
+    <div className="relative pl-6 py-6 space-y-4 border-l-2 border-primary/20 ml-6 mb-2">
       {sortedPosts.map((post, index) => (
         <motion.div
           key={post.slug}
@@ -33,21 +32,21 @@ export function SeriesTimeline({series}: SeriesTimelineProps) {
           className="relative"
         >
           {/* Timeline dot */}
-          <div className="absolute -left-[31px] top-6 w-3 h-3 rounded-full bg-background border-2 border-accent" />
+          <div className="absolute -left-[31px] top-6 w-3 h-3 rounded-full bg-base-100 border-2 border-primary" />
 
           <TransitionLink to={`/posts/${post.slug}`} className="block group">
-            <Card className="p-4 hover:bg-surface transition-colors">
-              <Card.Header className="p-0 pb-1 flex-row items-start justify-between gap-2">
-                <Card.Title className="text-lg font-display font-semibold group-hover:text-accent transition-colors min-w-0">
+            <div className="card bg-base-200 p-4 gap-3 shadow-xs">
+              <div className="pb-1 flex items-start justify-between gap-2">
+                <h3 className="text-lg font-display font-semibold group-hover:text-primary transition-colors min-w-0">
                   {post.title}
-                </Card.Title>
+                </h3>
                 {isNewPost(post.publishDate) && (
-                  <Chip size="sm" color="accent" className="flex-shrink-0">
+                  <span className="badge badge-neutral badge-sm font-medium text-primary flex-shrink-0">
                     New
-                  </Chip>
+                  </span>
                 )}
-              </Card.Header>
-              <Card.Content className="p-0">
+              </div>
+              <div className="flex flex-col gap-1">
                 <div className="text-sm text-muted flex items-center gap-2">
                   <time dateTime={post.publishDate}>
                     {new Date(post.publishDate).toLocaleDateString('en-US', {
@@ -60,12 +59,12 @@ export function SeriesTimeline({series}: SeriesTimelineProps) {
                   <span>{post.readingTime} min read</span>
                 </div>
                 {post.summary && (
-                  <p className="mt-2 text-foreground/80 leading-relaxed text-sm">
+                  <p className="mt-2 text-base-content/80 leading-relaxed text-sm">
                     {post.summary}
                   </p>
                 )}
-              </Card.Content>
-            </Card>
+              </div>
+            </div>
           </TransitionLink>
         </motion.div>
       ))}

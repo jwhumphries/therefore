@@ -2,7 +2,7 @@
 
 Translating ancient faith into modern action.
 
-A philosophy and theology blog: a React SPA (Vite, HeroUI) served by a Go
+A philosophy and theology blog: a React SPA (Vite, DaisyUI) served by a Go
 JSON API (Echo v5), with posts written in markdown under `content/posts/`
 (shortcodes: [SHORTCODES.md](SHORTCODES.md)) and pages pre-rendered for
 search engines. Built from the app-base `spa/` template.

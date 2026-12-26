@@ -1,6 +1,5 @@
 import {useParams} from 'react-router';
 import {useEffect, useRef} from 'react';
-import {Spinner} from '@heroui/react';
 import {usePost} from '../api/posts';
 import {hydrateComponents, cleanupComponents} from '../components/hydration';
 import {initTagLinks} from '../components/hydration/taglink';
@@ -84,7 +83,11 @@ export function PostPage() {
   if (isLoading) {
     return (
       <div className="flex justify-center items-center min-h-[50vh]">
-        <Spinner size="lg" />
+        <span
+          role="status"
+          aria-label="Loading"
+          className="loading loading-spinner loading-lg text-primary"
+        />
       </div>
     );
   }
@@ -96,7 +99,7 @@ export function PostPage() {
         <h1 className="text-2xl font-display font-bold mb-4">
           {isNotFound ? 'Post Not Found' : 'Error'}
         </h1>
-        <p className="text-default-500 mb-6">
+        <p className="mb-6">
           {isNotFound
             ? "The post you're looking for doesn't exist."
             : 'Failed to load the post. Please try again.'}
@@ -122,7 +125,7 @@ export function PostPage() {
         <nav className="mb-8">
           <TransitionLink
             to="/posts"
-            className="text-default-500 hover:text-primary transition-colors"
+            className="hover:text-primary transition-colors"
           >
             &larr; Back to Posts
           </TransitionLink>

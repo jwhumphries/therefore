@@ -18,7 +18,7 @@ export function TableOfContents({containerRef}: TableOfContentsProps) {
 
   return (
     <nav ref={tocRef} className="toc-nav" aria-label="Table of contents">
-      <div className="text-sm font-medium text-default-500 mb-3 uppercase tracking-wider">
+      <div className="text-sm font-medium mb-3 uppercase tracking-wider">
         On this page
       </div>
       <ul className="space-y-1">
@@ -55,7 +55,7 @@ function TocItem({heading, isActive, onClick}: TocItemProps) {
         aria-current={isActive ? 'location' : undefined}
         className={`
           inline-block text-sm py-1
-          ${isActive ? 'active' : 'text-default-500 hover:text-foreground'}
+          ${isActive ? 'active' : 'hover:text-base-content'}
         `}
       >
         {heading.text}

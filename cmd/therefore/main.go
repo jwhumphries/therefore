@@ -34,7 +34,7 @@ func newRootCmd(fsys afero.Fs) *cobra.Command {
 	cmd := &cobra.Command{
 		Use:           "therefore",
 		Short:         "A philosophy/theology blog platform",
-		Long:          `Therefore is a blog platform for philosophy and theology content, built with Go + templ backend and React + HeroUI frontend.`,
+		Long:          `Therefore is a blog platform for philosophy and theology content, built with Go + templ backend and React + DaisyUI frontend.`,
 		Version:       version.Version,
 		SilenceUsage:  true,
 		SilenceErrors: true,

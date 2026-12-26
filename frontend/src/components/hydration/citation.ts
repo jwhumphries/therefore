@@ -33,7 +33,7 @@ export function initCitation(el: HTMLElement): () => void {
   popover.id = popoverId;
   popover.setAttribute('role', 'tooltip');
   popover.className =
-    'citation-popover absolute z-50 p-3 text-sm bg-overlay text-overlay-foreground border border-border rounded shadow-lg w-[min(20rem,calc(100vw-2rem))]';
+    'citation-popover absolute z-50 p-3 text-sm bg-overlay text-base-content border border-base-300 rounded shadow-lg w-[min(20rem,calc(100vw-2rem))]';
   popover.style.display = 'none';
 
   // Build popover content with citation text and link
@@ -41,7 +41,7 @@ export function initCitation(el: HTMLElement): () => void {
   contentWrapper.className = 'flex flex-col gap-2';
 
   const textEl = document.createElement('span');
-  textEl.className = 'text-foreground';
+  textEl.className = 'text-base-content';
   textEl.textContent = text;
   contentWrapper.appendChild(textEl);
 
@@ -51,7 +51,7 @@ export function initCitation(el: HTMLElement): () => void {
     linkEl.target = '_blank';
     linkEl.rel = 'noopener noreferrer';
     linkEl.className =
-      'text-accent hover:underline text-xs flex items-center gap-1';
+      'text-primary hover:underline text-xs flex items-center gap-1';
     linkEl.innerHTML =
       'View source <svg aria-hidden="true" class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"></path></svg>';
     contentWrapper.appendChild(linkEl);
@@ -167,11 +167,11 @@ export function buildCitationsAccordion(container: HTMLElement): () => void {
   // Create the accordion
   accordionElement = document.createElement('details');
   accordionElement.className =
-    'citations-accordion mt-12 border-t border-border py-6';
+    'citations-accordion mt-12 border-t border-base-300 py-6';
 
   const summary = document.createElement('summary');
   summary.className =
-    'cursor-pointer text-sm font-medium text-muted hover:text-foreground transition-colors flex items-center gap-2';
+    'cursor-pointer text-sm font-medium text-muted hover:text-base-content transition-colors flex items-center gap-2';
   summary.innerHTML = `
     <svg aria-hidden="true" class="citations-chevron w-4 h-4 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24">
       <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"></path>
@@ -197,7 +197,7 @@ export function buildCitationsAccordion(container: HTMLElement): () => void {
       link.href = citation.url;
       link.target = '_blank';
       link.rel = 'noopener noreferrer';
-      link.className = 'text-accent hover:underline';
+      link.className = 'text-primary hover:underline';
       link.textContent = citation.text;
       link.insertAdjacentHTML(
         'beforeend',

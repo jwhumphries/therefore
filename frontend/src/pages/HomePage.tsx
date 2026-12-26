@@ -1,5 +1,4 @@
 import {useRef, useEffect, useState} from 'react';
-import {Card, Chip, Skeleton, ScrollShadow} from '@heroui/react';
 import {homePostsOptions, usePaginatedPosts} from '../api/posts';
 import {TagLink} from '../components/TagLink';
 import {useViewTransitionNavigate} from '../hooks/useViewTransition';
@@ -13,19 +12,19 @@ function isNewPost(publishDate: string): boolean {
 
 function PostCardSkeleton() {
   return (
-    <Card className="p-6">
-      <Skeleton className="h-7 w-3/4 mb-3" />
+    <div className="card bg-base-200 p-6">
+      <div className="skeleton h-7 w-3/4 mb-3" />
       <div className="flex items-center gap-3 mb-3">
-        <Skeleton className="h-4 w-28" />
-        <Skeleton className="h-4 w-20" />
+        <div className="skeleton h-4 w-28" />
+        <div className="skeleton h-4 w-20" />
       </div>
-      <Skeleton className="h-4 w-full mb-2" />
-      <Skeleton className="h-4 w-5/6 mb-4" />
+      <div className="skeleton h-4 w-full mb-2" />
+      <div className="skeleton h-4 w-5/6 mb-4" />
       <div className="flex gap-2">
-        <Skeleton className="h-6 w-16 rounded-full" />
-        <Skeleton className="h-6 w-20 rounded-full" />
+        <div className="skeleton h-6 w-16 rounded-full" />
+        <div className="skeleton h-6 w-20 rounded-full" />
       </div>
-    </Card>
+    </div>
   );
 }
 
@@ -69,7 +68,7 @@ export function HomePage() {
   if (error) {
     return (
       <div className="text-center py-12">
-        <p className="text-danger">Failed to load posts. Please try again.</p>
+        <p className="text-error">Failed to load posts. Please try again.</p>
       </div>
     );
   }
@@ -90,10 +89,9 @@ export function HomePage() {
       {/* Main content - centered column */}
       <div className="max-w-3xl mx-auto xl:mx-0">
         <h1 className="text-4xl font-display font-bold mb-8">Latest Posts</h1>
-        <ScrollShadow
+        <div
           ref={scrollContainerRef}
-          className="max-h-[calc(100vh-16rem)]"
-          hideScrollBar
+          className="scroll-fade max-h-[calc(100vh-16rem)]"
         >
           <div className="space-y-6 pr-2">
             {data.posts.map(post => (
@@ -110,18 +108,18 @@ export function HomePage() {
                 role="link"
                 className="cursor-pointer"
               >
-                <Card className="p-6 hover:bg-surface-hover transition-colors">
-                  <Card.Header className="p-0 pb-2 flex-row items-start justify-between gap-3">
-                    <Card.Title className="text-2xl font-display font-semibold min-w-0">
+                <div className="card bg-base-200 p-6 gap-3 shadow-xs hover:bg-base-hover transition-colors">
+                  <div className="pb-2 flex items-start justify-between gap-3">
+                    <h3 className="text-2xl font-display font-semibold min-w-0">
                       {post.title}
-                    </Card.Title>
+                    </h3>
                     {isNewPost(post.publishDate) && (
-                      <Chip size="sm" color="accent" className="flex-shrink-0">
+                      <span className="badge badge-neutral badge-sm font-medium text-primary flex-shrink-0">
                         New
-                      </Chip>
+                      </span>
                     )}
-                  </Card.Header>
-                  <Card.Content className="p-0">
+                  </div>
+                  <div className="flex flex-col gap-1">
                     <div className="flex items-center gap-3 text-sm text-muted mb-3">
                       <time dateTime={post.publishDate}>
                         {new Date(post.publishDate).toLocaleDateString(
@@ -137,13 +135,13 @@ export function HomePage() {
                       <span>{post.readingTime} min read</span>
                     </div>
                     {post.summary && (
-                      <p className="text-foreground/80 leading-relaxed">
+                      <p className="text-base-content/80 leading-relaxed">
                         {post.summary}
                       </p>
                     )}
-                  </Card.Content>
+                  </div>
                   {post.tags && post.tags.length > 0 && (
-                    <Card.Footer className="p-0 pt-3 flex-wrap gap-3">
+                    <div className="pt-3 flex items-center flex-wrap gap-3">
                       {post.tags.map(tag => (
                         <TagLink
                           key={tag}
@@ -152,13 +150,13 @@ export function HomePage() {
                           onClick={e => e.stopPropagation()}
                         />
                       ))}
-                    </Card.Footer>
+                    </div>
                   )}
-                </Card>
+                </div>
               </div>
             ))}
           </div>
-        </ScrollShadow>
+        </div>
 
         {/* Mobile: Show active series at bottom */}
         <ReadingRailMobile className="mt-10 xl:hidden" />
