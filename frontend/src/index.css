@@ -13,7 +13,7 @@
   themes:
     brodie --default,
     brodie-dark --prefersdark;
-  exclude: timeline, rootscrollgutter;
+  exclude: timeline, rootscrollgutter, typography;
 }
 
 /* Brodie theme */
