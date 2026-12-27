@@ -28,6 +28,13 @@
   --header-height: 4rem; /* ~64px - sticky header height for TOC positioning */
 }
 
+/* The header has a second row below the sm breakpoint */
+@media (width < 40rem) {
+  :root {
+    --header-height: 5.5rem;
+  }
+}
+
 @layer base {
   *,
   ::before,

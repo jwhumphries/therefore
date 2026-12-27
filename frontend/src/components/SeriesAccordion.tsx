@@ -77,13 +77,13 @@ export function SeriesAccordion({
             handleToggle();
           }
         }}
-        className={`w-full text-left p-6 flex items-start justify-between transition-colors cursor-pointer ${
+        className={`w-full text-left p-6 flex items-start justify-between gap-4 transition-colors cursor-pointer ${
           isOpen ? 'bg-base-200' : 'bg-base-100 hover:bg-base-200/50'
         }`}
         aria-expanded={isOpen}
       >
-        <div className="flex flex-col gap-1">
-          <div className="flex items-center gap-3">
+        <div className="flex min-w-0 flex-col gap-1">
+          <div className="flex flex-wrap items-center gap-x-3">
             <span className="text-2xl font-display font-semibold">
               {series}
             </span>
@@ -94,7 +94,7 @@ export function SeriesAccordion({
             )}
           </div>
           {topTags && topTags.length > 0 && (
-            <div className="flex items-center gap-2 mt-1">
+            <div className="flex flex-wrap items-center gap-2 mt-1">
               {topTags.map(tag => (
                 <TagLink
                   key={tag}
@@ -106,7 +106,7 @@ export function SeriesAccordion({
             </div>
           )}
         </div>
-        <span className="text-sm text-muted">
+        <span className="shrink-0 text-sm text-muted">
           {count} part{count !== 1 ? 's' : ''}
         </span>
       </div>

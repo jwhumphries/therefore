@@ -66,19 +66,21 @@ export function Layout() {
         className="border-b border-base-300 sticky top-0 bg-base-100/80 backdrop-blur-md z-50"
         style={{viewTransitionName: 'header'}}
       >
-        <nav className="container mx-auto px-4 py-4 flex justify-between items-center">
+        <nav className="container mx-auto px-4 py-2 sm:py-4 flex flex-wrap items-center gap-y-1 sm:gap-x-6">
           <TransitionLink
             to="/posts"
-            className="text-2xl font-semibold hover:text-primary transition-colors"
+            className="mr-auto text-2xl font-semibold hover:text-primary transition-colors"
             style={{fontFamily: 'var(--font-display)'}}
           >
             Therefore
           </TransitionLink>
-          <div className="flex items-center gap-6">
+          <div className="order-last -mx-3 flex flex-1 basis-full items-center justify-between sm:order-none sm:mx-0 sm:flex-none sm:basis-auto sm:gap-6">
             <NavLink to="/posts">Posts</NavLink>
             <NavLink to="/series">Series</NavLink>
             <NavLink to="/tags">Tags</NavLink>
             <NavLink to="/about">About</NavLink>
+          </div>
+          <div className="flex items-center gap-2 sm:gap-6">
             <button
               type="button"
               onClick={() => setSearchOpen(true)}
