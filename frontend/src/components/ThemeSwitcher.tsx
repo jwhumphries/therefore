@@ -1,5 +1,4 @@
 import {useEffect, useSyncExternalStore} from 'react';
-import {Button} from '@heroui/react';
 
 type Theme = 'brodie' | 'brodie-dark';
 
@@ -98,15 +97,13 @@ export function ThemeSwitcher() {
   const isDark = theme === 'brodie-dark';
 
   return (
-    <Button
-      isIconOnly
+    <button
+      type="button"
       aria-label={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
-      variant="ghost"
-      size="sm"
-      className="rounded-full"
-      onPress={toggleTheme}
+      className="btn btn-ghost btn-sm btn-circle"
+      onClick={toggleTheme}
     >
       {isDark ? <MoonIcon /> : <SunIcon />}
-    </Button>
+    </button>
   );
 }

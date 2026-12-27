@@ -1,6 +1,5 @@
 import {useState, useEffect, useRef} from 'react';
 import {motion, AnimatePresence} from 'motion/react';
-import {Chip} from '@heroui/react';
 import {SeriesTimeline} from './SeriesTimeline';
 import {TagLink} from './TagLink';
 
@@ -67,7 +66,7 @@ export function SeriesAccordion({
   };
 
   return (
-    <div ref={accordionRef} className="border-2 border-border">
+    <div ref={accordionRef} className="border-2 border-base-300">
       <div
         role="button"
         tabIndex={0}
@@ -78,24 +77,24 @@ export function SeriesAccordion({
             handleToggle();
           }
         }}
-        className={`w-full text-left p-6 flex items-start justify-between transition-colors cursor-pointer ${
-          isOpen ? 'bg-surface' : 'bg-background hover:bg-surface/50'
+        className={`w-full text-left p-6 flex items-start justify-between gap-4 transition-colors cursor-pointer ${
+          isOpen ? 'bg-base-200' : 'bg-base-100 hover:bg-base-200/50'
         }`}
         aria-expanded={isOpen}
       >
-        <div className="flex flex-col gap-1">
-          <div className="flex items-center gap-3">
+        <div className="flex min-w-0 flex-col gap-1">
+          <div className="flex flex-wrap items-center gap-x-3">
             <span className="text-2xl font-display font-semibold">
               {series}
             </span>
             {hasRecentPosts && (
-              <Chip size="sm" color="accent">
+              <span className="badge badge-neutral badge-sm font-medium text-primary">
                 Recently Updated
-              </Chip>
+              </span>
             )}
           </div>
           {topTags && topTags.length > 0 && (
-            <div className="flex items-center gap-2 mt-1">
+            <div className="flex flex-wrap items-center gap-2 mt-1">
               {topTags.map(tag => (
                 <TagLink
                   key={tag}
@@ -107,7 +106,7 @@ export function SeriesAccordion({
             </div>
           )}
         </div>
-        <span className="text-sm text-muted">
+        <span className="shrink-0 text-sm text-muted">
           {count} part{count !== 1 ? 's' : ''}
         </span>
       </div>
@@ -119,7 +118,7 @@ export function SeriesAccordion({
             animate={{height: 'auto', opacity: 1}}
             exit={{height: 0, opacity: 0}}
             transition={{duration: 0.4, ease: [0.4, 0, 0.2, 1]}}
-            className="overflow-hidden bg-surface/30"
+            className="overflow-hidden bg-base-200/30"
           >
             <SeriesTimeline series={series} />
           </motion.div>

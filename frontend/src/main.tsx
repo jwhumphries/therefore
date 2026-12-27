@@ -4,7 +4,7 @@ import {createRoot} from 'react-dom/client';
 import {BrowserRouter} from 'react-router';
 import {createQueryClient} from './api/queryClient';
 import {seedQueryCache, takeSSGData} from './api/ssgData';
-import {App} from './App';
+import {App, routerTransitions} from './App';
 import {ErrorBoundary} from './components/ErrorBoundary';
 import './index.css';
 
@@ -21,7 +21,7 @@ createRoot(root).render(
   <StrictMode>
     <ErrorBoundary>
       <QueryClientProvider client={queryClient}>
-        <BrowserRouter>
+        <BrowserRouter useTransitions={routerTransitions}>
           <App />
         </BrowserRouter>
       </QueryClientProvider>

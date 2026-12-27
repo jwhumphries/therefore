@@ -1,10 +1,9 @@
-import {Skeleton} from '@heroui/react';
 import {useTags} from '../api/posts';
 import {TagWithCount} from '../components/TagLink';
 import {usePageMeta} from '../hooks/usePageMeta';
 
 function TagSkeleton() {
-  return <Skeleton className="h-7 w-24 rounded-full" />;
+  return <div className="skeleton h-7 w-24 rounded-full" />;
 }
 
 export function TagsPage() {
@@ -29,7 +28,7 @@ export function TagsPage() {
   if (error) {
     return (
       <div className="text-center py-12">
-        <p className="text-danger">Failed to load tags. Please try again.</p>
+        <p className="text-error">Failed to load tags. Please try again.</p>
       </div>
     );
   }
@@ -38,7 +37,7 @@ export function TagsPage() {
     return (
       <div className="text-center py-12">
         <h1 className="text-4xl font-display font-bold mb-4">Tags</h1>
-        <p className="text-default-500">No tags yet.</p>
+        <p>No tags yet.</p>
       </div>
     );
   }

@@ -2,7 +2,7 @@
 
 A philosophy and theology blog. Go (Echo v5, cobra, viper, slog) JSON API
 over markdown posts embedded in the binary, serving a React 19 SPA (Vite,
-react-router, TanStack Query, Tailwind 4, HeroUI 3), with templ pages
+react-router, TanStack Query, Tailwind 4, DaisyUI 5), with templ pages
 pre-rendered for crawlers. Built from the app-base `spa/` template.
 
 ## Commands
@@ -71,9 +71,9 @@ The lint configs (`.golangci.yml`, `frontend/eslint.config.js`) enforce most of 
   again.
 - **Extra routes.** `/robots.txt` and `/sitemap.xml` (`internal/handlers/seo.go`,
   from `THEREFORE_BASE_URL`) and the bundle assets; Vite proxies them in dev.
-- **HeroUI, not DaisyUI**, until the separate HeroUI-to-DaisyUI ticket (M5).
-  The Brodie theme (`frontend/src/themes/brodie.css`) switches on
-  `data-theme` on `<html>`.
+- **DaisyUI theme.** Brodie (`frontend/src/themes/brodie.css`) switches on
+  `data-theme` on `<html>`. DaisyUI's `timeline` component is excluded because
+  the timeline shortcode uses the same class names.
 - **Embedded tzdata.** `cmd/therefore` imports `time/tzdata`; the release
   image has no zoneinfo and fly sets `TZ=America/New_York`.
 

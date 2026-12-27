@@ -1,21 +1,12 @@
 import {useState, useCallback} from 'react';
 import {useParams} from 'react-router';
 import {
-  Button,
-  Card,
-  Chip,
-  Skeleton,
-  Select,
-  ListBox,
-  Label,
-} from '@heroui/react';
-import type {Key} from 'react-aria-components';
-import {
   TAG_POSTS_LIMIT,
   tagPostsOptions,
   usePaginatedPosts,
 } from '../api/posts';
 import {TransitionLink} from '../components/TransitionLink';
+import {Pagination} from '../components/Pagination';
 import {TagLink} from '../components/TagLink';
 import {useViewTransitionNavigate} from '../hooks/useViewTransition';
 import {usePageMeta} from '../hooks/usePageMeta';
@@ -92,113 +83,15 @@ function getAnimationDurations(type: AnimationType): {
 
 function PostCardSkeleton() {
   return (
-    <Card className="p-6">
-      <Skeleton className="h-7 w-3/4 mb-3" />
+    <div className="card bg-base-200 p-6">
+      <div className="skeleton h-7 w-3/4 mb-3" />
       <div className="flex items-center gap-3 mb-3">
-        <Skeleton className="h-4 w-28" />
-        <Skeleton className="h-4 w-20" />
+        <div className="skeleton h-4 w-28" />
+        <div className="skeleton h-4 w-20" />
       </div>
-      <Skeleton className="h-4 w-full mb-2" />
-      <Skeleton className="h-4 w-5/6 mb-4" />
-    </Card>
-  );
-}
-
-interface PaginationProps {
-  currentPage: number;
-  totalPages: number;
-  onPageChange: (page: number, direction: 'next' | 'prev' | 'jump') => void;
-}
-
-function Pagination({currentPage, totalPages, onPageChange}: PaginationProps) {
-  if (totalPages <= 1) return null;
-
-  // Generate page numbers to show
-  const getPageNumbers = () => {
-    const pages: Array<number | 'ellipsis-start' | 'ellipsis-end'> = [];
-    const showEllipsisThreshold = 7;
-
-    if (totalPages <= showEllipsisThreshold) {
-      // Show all pages if total is small
-      for (let i = 1; i <= totalPages; i++) {
-        pages.push(i);
-      }
-    } else {
-      // Always show first page
-      pages.push(1);
-
-      if (currentPage > 3) {
-        pages.push('ellipsis-start');
-      }
-
-      // Show pages around current
-      const start = Math.max(2, currentPage - 1);
-      const end = Math.min(totalPages - 1, currentPage + 1);
-
-      for (let i = start; i <= end; i++) {
-        pages.push(i);
-      }
-
-      if (currentPage < totalPages - 2) {
-        pages.push('ellipsis-end');
-      }
-
-      // Always show last page
-      pages.push(totalPages);
-    }
-
-    return pages;
-  };
-
-  return (
-    <nav
-      aria-label="Pagination"
-      className="flex items-center justify-center gap-2 mt-10"
-    >
-      <Button
-        variant="outline"
-        size="sm"
-        onPress={() => onPageChange(currentPage - 1, 'prev')}
-        isDisabled={currentPage === 1}
-        aria-label="Previous page"
-      >
-        <span aria-hidden="true">&larr;</span>
-        <span className="sr-only sm:not-sr-only sm:ml-1">Prev</span>
-      </Button>
-
-      <div className="flex items-center gap-1">
-        {getPageNumbers().map(page =>
-          typeof page === 'string' ? (
-            <span key={page} className="px-2 text-muted">
-              ...
-            </span>
-          ) : (
-            <Button
-              key={page}
-              variant={page === currentPage ? 'primary' : 'ghost'}
-              size="sm"
-              onPress={() => onPageChange(page, 'jump')}
-              aria-label={`Page ${page}`}
-              aria-current={page === currentPage ? 'page' : undefined}
-              className="min-w-9"
-            >
-              {page}
-            </Button>
-          ),
-        )}
-      </div>
-
-      <Button
-        variant="outline"
-        size="sm"
-        onPress={() => onPageChange(currentPage + 1, 'next')}
-        isDisabled={currentPage === totalPages}
-        aria-label="Next page"
-      >
-        <span className="sr-only sm:not-sr-only sm:mr-1">Next</span>
-        <span aria-hidden="true">&rarr;</span>
-      </Button>
-    </nav>
+      <div className="skeleton h-4 w-full mb-2" />
+      <div className="skeleton h-4 w-5/6 mb-4" />
+    </div>
   );
 }
 
@@ -269,19 +162,16 @@ export function TagPage() {
   );
 
   const handleSortChange = useCallback(
-    (value: Key | null) => {
-      if (value && typeof value === 'string' && animationState === 'idle') {
-        const newSort = value as SortOption;
-        if (newSort !== sortOption) {
-          // Animate with sort shuffle effect, optionally reset to page 1
-          startTransition('sort', () => {
-            setSortOption(newSort);
-            if (currentPage !== 1) {
-              setCurrentPage(1);
-            }
-          });
+    (newSort: SortOption) => {
+      if (newSort === sortOption || animationState !== 'idle') return;
+
+      // Animate with sort shuffle effect, optionally reset to page 1
+      startTransition('sort', () => {
+        setSortOption(newSort);
+        if (currentPage !== 1) {
+          setCurrentPage(1);
         }
-      }
+      });
     },
     [sortOption, currentPage, animationState, startTransition],
   );
@@ -292,13 +182,13 @@ export function TagPage() {
         <nav className="mb-8">
           <TransitionLink
             to="/tags"
-            className="text-default-500 hover:text-primary transition-colors"
+            className="hover:text-primary transition-colors"
           >
             &larr; All Tags
           </TransitionLink>
         </nav>
-        <Skeleton className="h-10 w-64 mb-2" />
-        <Skeleton className="h-6 w-24 mb-8" />
+        <div className="skeleton h-10 w-64 mb-2" />
+        <div className="skeleton h-6 w-24 mb-8" />
         <div className="space-y-6">
           <PostCardSkeleton />
           <PostCardSkeleton />
@@ -311,7 +201,7 @@ export function TagPage() {
   if (error) {
     return (
       <div className="text-center py-12">
-        <p className="text-danger">Failed to load posts. Please try again.</p>
+        <p className="text-error">Failed to load posts. Please try again.</p>
       </div>
     );
   }
@@ -321,7 +211,7 @@ export function TagPage() {
       <nav className="mb-8">
         <TransitionLink
           to="/tags"
-          className="text-default-500 hover:text-primary transition-colors"
+          className="hover:text-primary transition-colors"
         >
           &larr; All Tags
         </TransitionLink>
@@ -330,40 +220,26 @@ export function TagPage() {
         Posts tagged &ldquo;{tag}&rdquo;
       </h1>
       <div className="flex items-center justify-between mb-8">
-        <p className="text-default-500">
+        <p>
           {data?.total ?? 0} {data?.total === 1 ? 'post' : 'posts'}
         </p>
 
-        <Select
-          className="w-44"
+        <select
+          className="select w-44"
           value={sortOption}
-          onChange={handleSortChange}
+          onChange={e => handleSortChange(e.target.value as SortOption)}
           aria-label="Sort posts"
         >
-          <Label className="sr-only">Sort by</Label>
-          <Select.Trigger>
-            <Select.Value />
-            <Select.Indicator />
-          </Select.Trigger>
-          <Select.Popover>
-            <ListBox>
-              {SORT_OPTIONS.map(option => (
-                <ListBox.Item
-                  key={option.value}
-                  id={option.value}
-                  textValue={option.label}
-                >
-                  {option.label}
-                  <ListBox.ItemIndicator />
-                </ListBox.Item>
-              ))}
-            </ListBox>
-          </Select.Popover>
-        </Select>
+          {SORT_OPTIONS.map(option => (
+            <option key={option.value} value={option.value}>
+              {option.label}
+            </option>
+          ))}
+        </select>
       </div>
 
       {!data?.posts.length ? (
-        <p className="text-default-500">No posts found with this tag.</p>
+        <p>No posts found with this tag.</p>
       ) : (
         <>
           {/* Posts container with page transition animations */}
@@ -384,18 +260,18 @@ export function TagPage() {
                 role="link"
                 className="cursor-pointer"
               >
-                <Card className="p-6 hover:bg-surface-hover transition-colors">
-                  <Card.Header className="p-0 pb-2 flex-row items-start justify-between gap-3">
-                    <Card.Title className="text-2xl font-display font-semibold min-w-0">
+                <div className="card bg-base-200 p-6 gap-3 shadow-xs hover:bg-base-hover transition-colors">
+                  <div className="pb-2 flex items-start justify-between gap-3">
+                    <h3 className="text-2xl font-display font-semibold min-w-0">
                       {post.title}
-                    </Card.Title>
+                    </h3>
                     {isNewPost(post.publishDate) && (
-                      <Chip size="sm" color="accent" className="flex-shrink-0">
+                      <span className="badge badge-neutral badge-sm font-medium text-primary flex-shrink-0">
                         New
-                      </Chip>
+                      </span>
                     )}
-                  </Card.Header>
-                  <Card.Content className="p-0">
+                  </div>
+                  <div className="flex flex-col gap-1">
                     <div className="flex items-center gap-3 text-sm text-muted mb-3">
                       <time dateTime={post.publishDate}>
                         {new Date(post.publishDate).toLocaleDateString(
@@ -411,13 +287,13 @@ export function TagPage() {
                       <span>{post.readingTime} min read</span>
                     </div>
                     {post.summary && (
-                      <p className="text-foreground/80 leading-relaxed">
+                      <p className="text-base-content/80 leading-relaxed">
                         {post.summary}
                       </p>
                     )}
-                  </Card.Content>
+                  </div>
                   {post.tags && post.tags.length > 0 && (
-                    <Card.Footer className="p-0 pt-3 flex-wrap gap-3">
+                    <div className="pt-3 flex items-center flex-wrap gap-3">
                       {post.tags.map(t => (
                         <TagLink
                           key={t}
@@ -426,9 +302,9 @@ export function TagPage() {
                           onClick={e => e.stopPropagation()}
                         />
                       ))}
-                    </Card.Footer>
+                    </div>
                   )}
-                </Card>
+                </div>
               </div>
             ))}
           </div>

@@ -66,7 +66,7 @@ templ SSGPage(data SSGPageData) {
 				<link rel="stylesheet" href={ css }/>
 			}
 		</head>
-		<body class="bg-background text-foreground">
+		<body class="bg-base-100 text-base-content">
 			<div id="root">
 				@data.PageContent
 			</div>
@@ -92,34 +92,36 @@ func ogType(t string) string {
 // SSGLayout renders the site layout shell (header, nav, main, footer).
 // This matches the React Layout component structure.
 templ SSGLayout(content templ.Component) {
-	<div class="min-h-screen bg-background text-foreground flex flex-col">
-		<a href="#main-content" class="sr-only focus:not-sr-only focus:absolute focus:z-[100] focus:top-2 focus:left-2 focus:px-4 focus:py-2 focus:bg-accent focus:text-accent-foreground focus:rounded">
+	<div class="min-h-screen bg-base-100 text-base-content flex flex-col">
+		<a href="#main-content" class="sr-only focus:not-sr-only focus:absolute focus:z-[100] focus:top-2 focus:left-2 focus:px-4 focus:py-2 focus:bg-primary focus:text-primary-content focus:rounded">
 			Skip to main content
 		</a>
-		<header class="border-b border-border sticky top-0 bg-background/80 backdrop-blur-md z-50" style="view-transition-name: header">
-			<nav class="container mx-auto px-4 py-4 flex justify-between items-center">
-				<a href="/posts" class="text-2xl font-semibold hover:text-accent transition-colors" style="font-family: var(--font-display)">
+		<header class="border-b border-base-300 sticky top-0 bg-base-100/80 backdrop-blur-md z-50" style="view-transition-name: header">
+			<nav class="container mx-auto px-4 py-2 sm:py-4 flex flex-wrap items-center gap-y-1 sm:gap-x-6">
+				<a href="/posts" class="mr-auto text-2xl font-semibold hover:text-primary transition-colors" style="font-family: var(--font-display)">
 					Therefore
 				</a>
-				<div class="flex items-center gap-6">
+				<div class="order-last -mx-3 flex flex-1 basis-full items-center justify-between sm:order-none sm:mx-0 sm:flex-none sm:basis-auto sm:gap-6">
 					@navButton("/posts", "Posts")
 					@navButton("/series", "Series")
 					@navButton("/tags", "Tags")
 					@navButton("/about", "About")
-					<button type="button" aria-label="Search posts" class="inline-flex items-center justify-center rounded-md text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50 hover:bg-surface-hover px-3 py-1.5">
+				</div>
+				<div class="flex items-center gap-2 sm:gap-6">
+					<button type="button" aria-label="Search posts" class="btn btn-ghost btn-sm">
 						<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" class="w-5 h-5">
 							<path fill-rule="evenodd" d="M9 3.5a5.5 5.5 0 1 0 0 11 5.5 5.5 0 0 0 0-11ZM2 9a7 7 0 1 1 12.452 4.391l3.328 3.329a.75.75 0 1 1-1.06 1.06l-3.329-3.328A7 7 0 0 1 2 9Z" clip-rule="evenodd"></path>
 						</svg>
 					</button>
 					<!-- Theme switcher placeholder - React will hydrate -->
-					<div class="w-9 h-9"></div>
+					<div class="size-8"></div>
 				</div>
 			</nav>
 		</header>
 		<main id="main-content" class="container mx-auto px-4 py-8 flex-grow">
 			@content
 		</main>
-		<footer class="border-t border-border mt-auto">
+		<footer class="border-t border-base-300 mt-auto">
 			<div class="container mx-auto px-4 py-6 text-center text-sm text-muted">
 				{ fmt.Sprintf("© %d Therefore. Philosophy & Theology.", currentYear()) }
 			</div>
@@ -128,7 +130,7 @@ templ SSGLayout(content templ.Component) {
 }
 
 templ navButton(href, label string) {
-	<a href={ templ.SafeURL(href) } class="inline-flex items-center justify-center rounded-md text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50 hover:bg-surface-hover px-3 py-1.5">
+	<a href={ templ.SafeURL(href) } class="btn btn-ghost btn-sm text-sm font-medium">
 		{ label }
 	</a>
 }

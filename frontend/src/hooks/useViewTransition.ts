@@ -1,4 +1,5 @@
 import {useCallback} from 'react';
+import {flushSync} from 'react-dom';
 import {useNavigate} from 'react-router';
 
 type TransitionType = 'fade' | 'slide';
@@ -35,7 +36,8 @@ export function useViewTransitionNavigate() {
       document.documentElement.dataset.transition = transitionType;
 
       const transition = document.startViewTransition(() => {
-        void navigate(to, {state});
+        // eslint-disable-next-line @eslint-react/dom-no-flush-sync -- the new page must be in the DOM before the browser snapshots it
+        flushSync(() => void navigate(to, {state}));
       });
 
       // Scroll to top after the transition starts

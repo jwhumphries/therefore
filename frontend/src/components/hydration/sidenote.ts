@@ -15,7 +15,7 @@ export function initSidenote(el: HTMLElement): () => void {
   popover.id = popoverId;
   popover.setAttribute('role', 'tooltip');
   popover.className =
-    'sidenote-popover absolute z-50 p-3 text-sm bg-overlay text-overlay-foreground border border-border rounded shadow-lg w-[min(20rem,calc(100vw-2rem))]';
+    'sidenote-popover absolute z-50 p-3 text-sm bg-overlay text-base-content border border-base-300 rounded shadow-lg w-[min(20rem,calc(100vw-2rem))]';
   popover.style.display = 'none';
 
   // Safely set HTML content using template element (prevents script execution)

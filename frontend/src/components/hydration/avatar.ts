@@ -1,36 +1,34 @@
-import {createRoot} from 'react-dom/client';
-import {createElement} from 'react';
-import {Avatar} from '@heroui/react';
-
 /**
- * Hydrates author avatar with HeroUI Avatar component.
+ * Renders the author avatar with DaisyUI's classes, falling back to initials
+ * when the image does not load.
  */
-export function initAvatar(el: HTMLElement): void {
+export function initAvatar(el: HTMLElement): (() => void) | void {
   const img = el.querySelector<HTMLImageElement>('img');
   if (!img) return;
 
-  const src = img.src;
-  const alt = img.alt;
-  const initials = alt
-    .split(' ')
-    .map(n => n[0])
-    .join('')
-    .slice(0, 2)
-    .toUpperCase();
+  const frame = document.createElement('div');
+  frame.className = 'size-16 bg-neutral text-neutral-content';
+  img.replaceWith(frame);
+  frame.append(img);
+  el.classList.add('avatar');
 
-  // Create a container for React
-  const container = document.createElement('div');
-  container.className = 'inline-block';
-  el.replaceWith(container);
+  const showInitials = () => {
+    const initials = document.createElement('span');
+    initials.className = 'text-sm font-medium';
+    initials.textContent = img.alt
+      .split(' ')
+      .map(n => n[0])
+      .join('')
+      .slice(0, 2)
+      .toUpperCase();
+    el.classList.add('avatar-placeholder');
+    img.replaceWith(initials);
+  };
 
-  // Render HeroUI Avatar with compound components
-  const root = createRoot(container);
-  root.render(
-    createElement(
-      Avatar,
-      {className: 'size-16'},
-      createElement(Avatar.Image, {src, alt}),
-      createElement(Avatar.Fallback, null, initials),
-    ),
-  );
+  if (img.complete && img.naturalWidth === 0) {
+    showInitials();
+    return;
+  }
+  img.addEventListener('error', showInitials, {once: true});
+  return () => img.removeEventListener('error', showInitials);
 }
