@@ -6,12 +6,12 @@ require (
 	github.com/a-h/templ v0.3.1118
 	github.com/andybalholm/brotli v1.3.0
 	github.com/google/uuid v1.6.0
-	github.com/labstack/echo/v5 v5.3.1
-	github.com/spf13/afero v1.15.0
+	github.com/labstack/echo/v5 v5.5.0
+	github.com/spf13/afero v1.16.1
 	github.com/spf13/cobra v1.10.2
-	github.com/spf13/pflag v1.0.10
+	github.com/spf13/pflag v1.1.0
 	github.com/spf13/viper v1.21.0
-	github.com/yuin/goldmark v1.4.15
+	github.com/yuin/goldmark v1.8.8
 	github.com/yuin/goldmark-highlighting/v2 v2.0.0-20230729083705-37449abec8cc
 	gopkg.in/yaml.v3 v3.0.1
 )
