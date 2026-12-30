@@ -33,8 +33,8 @@ The lint configs (`.golangci.yml`, `frontend/eslint.config.js`) enforce most of 
   every post once at startup behind the `ContentStore` interface. No GORM,
   no `dataDir` or `chownData`, no volume. fly runs `therefore-blog` in `iad`
   and scales to zero.
-- **SSG through the toolchain hook.** `dagger.json` sets `templ: true`,
-  `goInclude: content/**` (the Go container needs the posts) and a `hook`
+- **SSG through the app-base hook.** `dagger.toml` sets `templ = true`,
+  `goInclude = "content/**"` (the Go container needs the posts) and a `hook`
   that runs `go run ./cmd/therefore ssg --base-url https://faith.john-humphries.com`
   after the Vite build and before `go build`. `internal/ssg` reads Vite's
   `index.html` for the CSS and JS entry, renders the templ pages in
