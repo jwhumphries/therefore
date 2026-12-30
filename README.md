@@ -34,8 +34,8 @@ task build      # bin/therefore with the frontend and SEO pages embedded
 task release    # release image loaded into Docker as therefore:<version>
 ```
 
-Everything runs through the shared Dagger module (`dagger.json` toolchain
-`app-base`), whose build runs the `ssg` step after the Vite build.
+Everything runs through the shared Dagger module (`app-base` in
+`dagger.toml`), whose build runs the `ssg` step after the Vite build.
 
 ## Release and deploy
 
